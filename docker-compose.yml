@@ -40,7 +40,6 @@ services:
       - AUTH0_SECRET=${AUTH0_SECRET:-}
     networks:
       - pop_network
-      - dokploy-network
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
       interval: 30s
@@ -283,6 +282,16 @@ services:
       - traefik.http.services.popperoteweb-sistemapopperote-4hogw4-3-websecure.loadbalancer.server.port=80
       - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-3-websecure.service=popperoteweb-sistemapopperote-4hogw4-3-websecure
       - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-3-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-web.rule=Host(`www.popgastropub.com`)
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-web.entrypoints=web
+      - traefik.http.services.popperoteweb-sistemapopperote-4hogw4-www-web.loadbalancer.server.port=80
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-web.service=popperoteweb-sistemapopperote-4hogw4-www-web
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-websecure.rule=Host(`www.popgastropub.com`)
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-websecure.entrypoints=websecure
+      - traefik.http.services.popperoteweb-sistemapopperote-4hogw4-www-websecure.loadbalancer.server.port=80
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-websecure.service=popperoteweb-sistemapopperote-4hogw4-www-websecure
+      - traefik.http.routers.popperoteweb-sistemapopperote-4hogw4-www-websecure.tls.certresolver=letsencrypt
       - traefik.enable=true
 
 networks:
