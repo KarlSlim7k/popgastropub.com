@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth0Controller;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\FacturaController;
+use App\Http\Controllers\HomeConfigController;
 use App\Http\Controllers\LoyaltyController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MeseroRatingController;
@@ -55,6 +56,7 @@ Route::post('/promociones/{slug}/lead', [PromocionController::class, 'lead'])->m
 Route::post('/promociones/{slug}/click', [PromocionController::class, 'click'])->middleware('throttle:30,1');
 Route::post('/promociones/{slug}/view', [PromocionController::class, 'view'])->middleware('throttle:30,1');
 Route::get('/storage/{path}', [PublicImageController::class, 'show'])->where('path', '.*');
+Route::get('/home/menu-cards', [HomeConfigController::class, 'menuCards']);
 Route::get('/ubicacion', [UbicacionController::class, 'show']);
 Route::get('/tickets/validate', [TicketRedeemController::class, 'validate'])
     ->middleware('throttle:tickets');

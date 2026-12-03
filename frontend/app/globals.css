@@ -9,9 +9,11 @@
   --pop-black: #234032;
 }
 
+html,
 body {
   background-color: var(--pop-black);
   color: #ffffff;
+  overflow-x: clip;
 }
 
 body.public-menu-open .public-mobile-bottom-nav {

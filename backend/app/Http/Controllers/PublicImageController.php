@@ -9,7 +9,7 @@ class PublicImageController extends Controller
     public function show(string $path)
     {
         abort_unless(
-            preg_match('#^(menu|promociones|recompensas)/[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)$#i', $path),
+            preg_match('#^(menu|promociones|recompensas|home)/[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)$#i', $path),
             404
         );
 

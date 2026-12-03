@@ -9,10 +9,18 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.popgastropub.com
 interface ImageUploadProps {
   value: string;
   onChange: (url: string) => void;
-  folder?: "menu" | "promociones" | "recompensas";
+  folder?: "menu" | "promociones" | "recompensas" | "home";
+  allowManualUrl?: boolean;
+  previewClassName?: string;
 }
 
-export function ImageUpload({ value, onChange, folder = "menu" }: ImageUploadProps) {
+export function ImageUpload({
+  value,
+  onChange,
+  folder = "menu",
+  allowManualUrl = true,
+  previewClassName = "h-32",
+}: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -55,12 +63,16 @@ export function ImageUpload({ value, onChange, folder = "menu" }: ImageUploadPro
         style={{ minHeight: "120px" }}
         onClick={() => inputRef.current?.click()}
       >
-        {value && value.startsWith("http") ? (
-          <div className="relative h-32">
+        {value && (value.startsWith("http") || value.startsWith("/")) ? (
+          <div className={`relative ${previewClassName}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt="Preview" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-              <span className="text-white text-xs font-black uppercase tracking-widest">Cambiar imagen</span>
+            <div className={`absolute inset-0 bg-black/50 flex items-center justify-center transition-opacity ${uploading ? "opacity-100" : "opacity-0 hover:opacity-100"}`}>
+              {uploading ? (
+                <div className="w-6 h-6 border-2 border-pop-gold border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <span className="text-white text-xs font-black uppercase tracking-widest">Cambiar imagen</span>
+              )}
             </div>
           </div>
         ) : (
@@ -80,21 +92,26 @@ export function ImageUpload({ value, onChange, folder = "menu" }: ImageUploadPro
 
       {error && <p className="text-red-400 text-xs">{error}</p>}
 
-      {/* URL manual fallback */}
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="O pega una URL de imagen..."
-        className="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-pop-gold/50"
-      />
+      {allowManualUrl && (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="O pega una URL de imagen..."
+          className="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-pop-gold/50"
+        />
+      )}
 
       <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         className="sr-only"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) handleFile(f);
+        }}
       />
     </div>
   );

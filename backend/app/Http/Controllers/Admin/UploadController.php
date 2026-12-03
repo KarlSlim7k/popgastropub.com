@@ -13,7 +13,7 @@ class UploadController extends Controller
     {
         $request->validate([
             'file' => 'required|file|mimes:jpg,jpeg,png,webp,gif|max:4096',
-            'folder' => 'nullable|string|in:menu,promociones,recompensas',
+            'folder' => 'nullable|string|in:menu,promociones,recompensas,home',
         ]);
 
         $folder = $request->input('folder', 'menu');

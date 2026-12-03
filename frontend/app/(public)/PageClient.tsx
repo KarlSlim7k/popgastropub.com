@@ -23,6 +23,12 @@ interface Producto {
 }
 
 import { getOpenStatus as getOpenStatusBase, getRestaurantDayOfWeek, DIAS_SEMANA } from '@/lib/business-hours';
+import {
+  DEFAULT_HOME_MENU_CARDS,
+  FALLBACK_HOME_MENU_IMAGE,
+  getSupportedHomeImageUrl,
+  HomeMenuCard,
+} from '@/lib/home-menu-categories';
 
 const HERO_SLIDES = [
   {
@@ -74,6 +80,8 @@ export default function Home() {
   const [destacados, setDestacados] = useState<Producto[]>([]);
   const [destacadosLoading, setDestacadosLoading] = useState(true);
   const [destacadosError, setDestacadosError] = useState(false);
+  const [menuCards, setMenuCards] = useState<HomeMenuCard[]>(DEFAULT_HOME_MENU_CARDS);
+  const [menuCardsLoaded, setMenuCardsLoaded] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -105,6 +113,17 @@ export default function Home() {
       })
       .catch(() => setDestacadosError(true))
       .finally(() => setDestacadosLoading(false));
+  }, []);
+
+  useEffect(() => {
+    fetchAPI<{ data: HomeMenuCard[] }>('/home/menu-cards')
+      .then((res) => {
+        if (Array.isArray(res.data)) {
+          setMenuCards(res.data);
+        }
+      })
+      .catch(() => setMenuCards(DEFAULT_HOME_MENU_CARDS))
+      .finally(() => setMenuCardsLoaded(true));
   }, []);
 
   const goToSlide = useCallback((index: number) => {
@@ -244,60 +263,72 @@ export default function Home() {
       </section>
 
       {/*  1.3 Visual Menu Categories  */}
-      <section className="py-24 bg-surface">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
-            className="text-center mb-16"
-          >
-            <h3 className="text-[#F2C166] font-headline text-5xl font-black tracking-tighter uppercase mb-4">Nuestro Menú</h3>
-            <div className="w-24 h-1 bg-[#D96E30] mx-auto"></div>
-          </motion.div>
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-          >
-            {[
-              { alt: 'Sushi rolls POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9kTHDsuiCabDHLAfJabzfToXl0cT3kjxv6nQEX_-4emjl_Kux7cXp8cLkrZFnUMtOEhe0G8ka-ZzS2hLukUzIv6PBjS5q866TQAQjoEGB9c2c4lDsi2RLCy46svcotEjwaEPVRrUYs_O3u3pqE1GPLZxSXxkhI67_VrWLVDzgUE4bho9aPUzM-jcOiqfTcHJp_GnTLfnlpcQ8lgnr87LZPx_D33ug3FUpYoUB7yn3jKRFnzaqQRIrMOMi3w6Mn-atgDSWBb7AVdY0', label: '+40 ROLLOS', title: '🍣 SUSHI', desc: 'Desde los clásicos hasta nuestras creaciones de autor más atrevidas.' },
-              { alt: 'Alitas POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAmphbDn-VT8VJNw_NPHrq7A3Mzru80oPQhvGoPpdqOuXHx4daVcENbnRr4unk1Yva7rOy8nYgQs0K1k5cSdIndhdDrHlUZJRVNpi50vwledv5qtYAmF3kcimqsK82UMvkp9-uUhb_IY5gbSIxUGYNZnUKZHPzFOzyb7pGHOgxvjfEiY7XV-zo1vj88d7g113O3X0Tk2z-CRy5hWnuaG5fBnmO3kuXkKvQtTy4mlhbPUEkD-gii-uS-VHTJ33AhZZzPmGhks7vRdwTT', label: null, title: '🍗 ALITAS', desc: 'El toque crujiente perfecto con nuestras salsas secretas.' },
-              { alt: 'Boneless POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA6pmnnEyH_-sg9my2JV8Q1Irm2H-v8kJXmEk5v0SXTx5D11Mz3eVhu5ZhgPJ5_g5fcc-hVvkSpsDGDw9yFSgs0dtp0O5_JV1LeR0x5-l4pNTYJsif15JkrAyGIPI8vPCISf75wQh47q9YT6LvoSVUfePkuk3yicSph-7rOb78Coj4Re1J85HG5QbmYACkivpX5r8ihTH8Z67ZP28blo7PCuTyUt4v9xev1fhv5BolsBS6NEpdHmNFM8GtZQ6JlOaj4egzOHrhI0co8', label: null, title: '🔥 BONELESS', desc: 'Pechuga de pollo seleccionada, empanizada al momento.' },
-              { alt: 'Crepas POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAeJVETMzeX-9hOA-VDkzF8FOz7Hboj2-tY-vK2y9GaDY0_EB4dnwMJUGrMo6_Y3B9806TrqAx22FMN02BAGx5bbw2-_ag4KpuqBxWRGom9CYXECMzk9BSv9c9YpMBVSh4bXZ3JpXZ1ZbQYyNrW-fbTXN257VpNVHRObxY5ndmzYiQ4shaJDZjLhKPrEgVqKGhJiziCjrJlyloIfn_35wivdjygDOujHaec01868RI8QIBo0Kqv1D-pdfjqW8DEcGum_QYg5j2SPs2f', label: null, title: '🥞 CREPAS', desc: 'Dulces o saladas, preparadas con nuestra receta tradicional.' },
-              { alt: 'Bebidas POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDhB15iQu03HIIqavgiNf-9AJv6EThSEyo_x7ctcEr7GuGU6qYABqtCnv5QOnr0MtG0ZjxCd5oImdefRYszY_OdKjfyj2_uSriKpe8V7a1mgYTO0nBZ-ALmwKxf83IJmFslkaRWKNN6K2U6_l8eGgbXMlULCjL5CoFTN5xn-LRB_f3tm3Lt6amoKoeWN_2JW2byO8Z6koivqzUuw5pXjWu99k61LyA_za_i7rStW_qFL8oX2GJkMdBekuJbhY5xzPBv40ozfr1TIsG2', label: null, title: '🍹 BEBIDAS', desc: 'Coctelería, refrescos y nuestras mezclas especiales.' },
-              { alt: 'Snacks POP Perote', src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCczlIB9qBBqo6f4pv2oprZrObXWF1SjYO8ucdsCJAk_UHGSAZm76b3BIGT2PDLPvZT8O9YntXBNUNL9mWtGBOGRbTuJnNjC6fWlAjnNugoBZim2BfjJRp58NSe4YcL4PscvoFwBHRCgPLz65q7GlwNd1-aaC7fdGDm9OfCDkwpBHhft9zzhBkaWsoAQNFV1z7B3Y9mz7rAvRcAVSZ4BYNLCMc0m2B71yx-ecAHV54nr6BNNC4SjI70kR7ylGA3cvv1tCSinL5G9roK', label: null, title: '🍿 SNACKS', desc: 'Para picar y compartir con amigos.' },
-            ].map((item) => (
-              <motion.a
-                key={item.title}
-                variants={itemVariants}
-                whileHover={{ y: -6 }}
-                transition={{ duration: 0.3 }}
-                className="group relative aspect-[4/5] overflow-hidden bg-surface-container-low block rounded-xl"
-                href="/menu"
+      {(!menuCardsLoaded || menuCards.length > 0) && (
+        <section className="py-24 bg-surface">
+          <div className="max-w-7xl mx-auto px-4 md:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
+              className="text-center mb-16"
+            >
+              <h3 className="text-[#F2C166] font-headline text-5xl font-black tracking-tighter uppercase mb-4">Nuestro Menú</h3>
+              <div className="w-24 h-1 bg-[#D96E30] mx-auto"></div>
+            </motion.div>
+            {!menuCardsLoaded ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="aspect-[4/5] rounded-xl bg-surface-container-low animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <motion.div
+                variants={containerVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
               >
-                <Image fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-110" alt={item.alt} src={item.src} />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
-                {item.label && (
-                  <div className="absolute top-6 left-6">
-                    <span className="bg-primary text-on-primary font-black text-[10px] px-3 py-1">{item.label}</span>
-                  </div>
-                )}
-                <div className="absolute bottom-8 left-8 right-8">
-                  <h4 className="text-4xl font-headline font-black text-on-surface mb-2 tracking-tighter">{item.title}</h4>
-                  <div className="md:h-0 md:opacity-0 md:group-hover:h-auto md:group-hover:opacity-100 transition-all duration-500 overflow-hidden h-auto opacity-100">
-                    <p className="text-on-surface/70 text-sm mb-4">{item.desc}</p>
-                    <span className="text-[#F2C166] font-black text-sm flex items-center gap-2">EXPLORAR <span className="material-symbols-outlined text-sm">add</span></span>
-                  </div>
-                </div>
-              </motion.a>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+                {menuCards.map((item) => {
+                  const imageSrc = getSupportedHomeImageUrl(item.image) || FALLBACK_HOME_MENU_IMAGE;
+                  return (
+                    <motion.a
+                      key={item.id}
+                      variants={itemVariants}
+                      whileHover={{ y: -6 }}
+                      transition={{ duration: 0.3 }}
+                      className="group relative aspect-[4/5] overflow-hidden bg-surface-container-low block rounded-xl"
+                      href="/menu"
+                    >
+                      <Image
+                        fill
+                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                        alt={`${item.title} - POP Perote`}
+                        src={imageSrc}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
+                      {item.label && (
+                        <div className="absolute top-6 left-6">
+                          <span className="bg-primary text-on-primary font-black text-[10px] px-3 py-1">{item.label}</span>
+                        </div>
+                      )}
+                      <div className="absolute bottom-8 left-8 right-8">
+                        <h4 className="text-4xl font-headline font-black text-on-surface mb-2 tracking-tighter">{item.title}</h4>
+                        <div className="md:h-0 md:opacity-0 md:group-hover:h-auto md:group-hover:opacity-100 transition-all duration-500 overflow-hidden h-auto opacity-100">
+                          {item.desc && <p className="text-on-surface/70 text-sm mb-4">{item.desc}</p>}
+                          <span className="text-[#F2C166] font-black text-sm flex items-center gap-2">EXPLORAR <span className="material-symbols-outlined text-sm">add</span></span>
+                        </div>
+                      </div>
+                    </motion.a>
+                  );
+                })}
+              </motion.div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/*  1.3b Productos Destacados  */}
       {!destacadosError && (destacadosLoading || destacados.length > 0) && (
