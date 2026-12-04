@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-provider';
 import { fetchWithAuth } from '@/lib/api';
+import { Icon } from "@/components/ui/Icon";
 
 interface MeseroOption {
   id: number;
@@ -106,11 +107,12 @@ export default function CalificarMeseroPage() {
                 key={star}
                 type="button"
                 onClick={() => setRating(star)}
+                aria-label={`${star} de 5 estrellas`}
                 className={`text-4xl transition-transform hover:scale-110 ${
                   star <= rating ? 'text-pop-gold' : 'text-gray-600'
                 }`}
               >
-                ★
+                <Icon name="star" filled={star <= rating} />
               </button>
             ))}
           </div>

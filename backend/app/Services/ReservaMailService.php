@@ -14,7 +14,7 @@ class ReservaMailService
 {
     private const CLIENTE_SUBJECTS = [
         'pendiente' => 'Recibimos tu reservación — POP Perote',
-        'confirmada' => '✅ Tu reservación está confirmada — POP Perote',
+        'confirmada' => 'Tu reservación está confirmada — POP Perote',
         'cancelada' => 'Tu reservación fue cancelada — POP Perote',
     ];
 

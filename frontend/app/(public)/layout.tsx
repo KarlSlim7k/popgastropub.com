@@ -3,6 +3,7 @@
 import React from "react";
 import NewsletterForm from "@/components/NewsletterForm";
 import LandingNav from "@/components/pop-points/LandingNav";
+import { Icon } from "@/components/ui/Icon";
 
 export default function PublicLayout({
   children,
@@ -168,7 +169,7 @@ export default function PublicLayout({
             © 2026 POP PEROTE Gastronomic Editorial. All Rights Reserved.
           </p>
           <p className="text-on-surface/40 text-[10px] font-bold uppercase tracking-widest">
-            MADE WITH 🔥 IN PEROTE
+            MADE WITH <Icon name="local_fire_department" /> IN PEROTE
           </p>
         </div>
       </footer>

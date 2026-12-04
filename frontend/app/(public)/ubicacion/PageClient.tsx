@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { getAuthSession } from '@/lib/auth-session';
 import { fetchWithAuth } from '@/lib/api';
 import { getCloseTime, getDayOfWeekFromDateString, getOpenStatus, getRestaurantDateString, isWithinHours } from '@/lib/business-hours';
+import { Icon } from "@/components/ui/Icon";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -102,7 +103,7 @@ export default function Ubicacion() {
             transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
             className="font-headline text-5xl md:text-8xl font-black text-[#F2C777] tracking-tighter mb-4"
           >
-            ENCUÉNTRANOS 📍
+            ENCUÉNTRANOS <Icon name="location_on" />
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -272,7 +273,7 @@ export default function Ubicacion() {
                 </div>
                 <p className="text-white/60 text-sm">Tu solicitud fue registrada. Te enviamos un correo a {submittedEmail || 'tu correo'} y el equipo de POP te confirmará por ahí.</p>
                 <p className="text-white/40 text-xs mt-3">
-                  💡 <a href="/login?tab=register" className="text-[#F2C777] hover:underline">Crea una cuenta</a> para gestionar tus reservaciones, ver el estado en tiempo real y ganar <span className="text-[#F2C777]">50 puntos POP</span> de bienvenida.
+                  <Icon name="lightbulb" className="mr-1" /><a href="/login?tab=register" className="text-[#F2C777] hover:underline">Crea una cuenta</a> para gestionar tus reservaciones, ver el estado en tiempo real y ganar <span className="text-[#F2C777]">50 puntos POP</span> de bienvenida.
                 </p>
                 <button onClick={() => setStatus('idle')} className="mt-4 text-[#F2C777] text-xs font-bold uppercase tracking-widest hover:underline">
                   Hacer otra reservación

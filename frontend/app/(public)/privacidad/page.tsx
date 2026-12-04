@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Icon } from "@/components/ui/Icon";
 
 export const metadata: Metadata = {
   title: 'Aviso de Privacidad | POP Perote',
@@ -113,7 +114,7 @@ export default function PrivacidadPage() {
 
         <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-start gap-4">
           <p className="text-white/30 text-xs">© 2026 POP Perote Gastronomic Editorial. Perote, Veracruz, México.</p>
-          <a href="/terminos" className="text-[#F2C777] text-xs hover:underline">Ver Términos y Condiciones →</a>
+          <a href="/terminos" className="text-[#F2C777] text-xs hover:underline">Ver Términos y Condiciones <Icon name="arrow_forward" /></a>
         </div>
       </div>
     </main>

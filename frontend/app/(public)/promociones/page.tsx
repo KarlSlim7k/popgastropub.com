@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { getSupportedImageUrl } from '@/components/promociones/PromoLandingContent';
 import { API_URL } from '@/lib/api';
 import { getRestaurantDateString, getRestaurantDayOfWeek } from '@/lib/business-hours';
+import { Icon } from "@/components/ui/Icon";
 
 interface Promo {
   id: number;
@@ -174,7 +175,7 @@ export default function Promociones() {
                 transition={{ duration: 0.6, delay: 0.4 }}
               >
                 <div className="inline-flex items-center px-3 py-1.5 bg-[#D96725]/15 border border-[#D96725]/30 text-[#D96725] text-[10px] font-black tracking-[0.2em] uppercase mb-5 w-fit rounded-full">
-                  {parseDias(heroPromo.dias_activos).includes(todayName) ? '🔥 Disponible hoy' : 'Próximamente'}
+                  {parseDias(heroPromo.dias_activos).includes(todayName) ? <><Icon name="local_fire_department" className="mr-1" />Disponible hoy</> : 'Próximamente'}
                 </div>
                 <h2 className="text-3xl md:text-4xl lg:text-5xl font-black font-epilogue text-white leading-none mb-4 uppercase tracking-tight">
                   {heroPromo.titulo}

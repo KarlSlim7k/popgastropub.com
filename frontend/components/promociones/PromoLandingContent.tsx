@@ -5,6 +5,7 @@ import {
   PromoViewTracker,
   type PromoFormField,
 } from '@/components/promociones/PromoLandingInteractions';
+import { Icon } from "@/components/ui/Icon";
 
 export interface PromoLandingData {
   slug?: string | null;
@@ -162,7 +163,7 @@ export default function PromoLandingContent({ promo, preview = false }: { promo:
         )}
 
         <a href={preview ? '#' : '/promociones'} className="mt-8 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#F2C894] transition-colors hover:text-[#F2C777]">
-          <span aria-hidden="true">←</span>
+          <Icon name="arrow_back" />
           Todas las promociones
         </a>
       </div>

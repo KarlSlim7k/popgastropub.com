@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Icon } from "@/components/ui/Icon";
 
 export const metadata: Metadata = {
   title: 'Términos y Condiciones | POP Perote',
@@ -135,9 +136,9 @@ export default function TerminosPage() {
             <h2 className="text-xl font-black text-white uppercase tracking-tight mb-3">XIII. Contacto</h2>
             <p>Para cualquier duda o aclaración sobre estos términos:</p>
             <ul className="list-none space-y-1 mt-2">
-              <li>📧 <a href="mailto:contacto@popgastropub.com" className="text-[#F2C777] hover:underline">contacto@popgastropub.com</a></li>
-              <li>📞 <a href="tel:2828253243" className="text-[#F2C777] hover:underline">282-825-32-43</a></li>
-              <li>📍 Justo Sierra No. 11, Col. Amado Nervo, Perote, Veracruz, C.P. 91270</li>
+              <li><Icon name="mail" className="mr-2" /><a href="mailto:contacto@popgastropub.com" className="text-[#F2C777] hover:underline">contacto@popgastropub.com</a></li>
+              <li><Icon name="call" className="mr-2" /><a href="tel:2828253243" className="text-[#F2C777] hover:underline">282-825-32-43</a></li>
+              <li><Icon name="location_on" className="mr-2" />Justo Sierra No. 11, Col. Amado Nervo, Perote, Veracruz, C.P. 91270</li>
             </ul>
           </section>
 
@@ -145,7 +146,7 @@ export default function TerminosPage() {
 
         <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-start gap-4">
           <p className="text-white/30 text-xs">© 2026 POP Perote Gastronomic Editorial. Perote, Veracruz, México.</p>
-          <a href="/privacidad" className="text-[#F2C777] text-xs hover:underline">Ver Aviso de Privacidad →</a>
+          <a href="/privacidad" className="text-[#F2C777] text-xs hover:underline">Ver Aviso de Privacidad <Icon name="arrow_forward" /></a>
         </div>
       </div>
     </main>

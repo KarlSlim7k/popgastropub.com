@@ -69,7 +69,7 @@ class PedidoController extends Controller
                     'id' => $idx + 1,
                     'nombre' => $nombre,
                     'slug' => Str::slug($nombre),
-                    'emoji' => '🍱',
+                    'emoji' => null,
                     'orden' => $idx + 1,
                     'es_bebida_bar_stars' => in_array($nombre, Producto::BEVERAGE_CATEGORIES, true),
                 ];

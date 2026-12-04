@@ -336,7 +336,7 @@ export function PedidosPosBoard() {
                     <p className="text-xl font-black text-pop-gold">${Number(p.total || 0).toFixed(2)}</p>
                     <p className="text-[9px] text-gray-400 uppercase tracking-wider">
                       {(p.metodo_pago || "efectivo").toUpperCase()}
-                      {p.metodo_pago === "efectivo" && p.pago_con ? ` ($${Number(p.pago_con).toFixed(0)} → Cambio $${Number(p.cambio || 0).toFixed(0)})` : ""}
+                      {p.metodo_pago === "efectivo" && p.pago_con ? ` ($${Number(p.pago_con).toFixed(0)} · Cambio $${Number(p.cambio || 0).toFixed(0)})` : ""}
                     </p>
                   </div>
                 </div>

@@ -28,7 +28,7 @@
                                     Nuestro equipo la revisará y te confirmaremos por este medio en cuanto quede lista tu mesa.
                                 </p>
                             @elseif($estado === 'confirmada')
-                                <h2 style="margin:0 0 16px; color:#F2C777; font-size:20px; font-weight:700;">✅ Tu reservación está confirmada</h2>
+                                <h2 style="margin:0 0 16px; color:#F2C777; font-size:20px; font-weight:700;">Tu reservación está confirmada</h2>
                                 <p style="margin:0 0 24px; color:#e0e0e0; font-size:15px; line-height:1.6;">
                                     ¡Te esperamos! Tu mesa está reservada con los siguientes datos:
                                 </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { Icon } from "@/components/ui/Icon";
 
 export interface RankingMesero {
   id: number;
@@ -63,7 +64,7 @@ export function RankingPodium({ meseros }: { meseros: RankingMesero[] }) {
                 {displayName}
               </h3>
               <p className={`${isFirst ? 'text-pop-gold mt-2 mb-8 animate-pulse tracking-[0.3em]' : 'text-gray-500 mt-1 mb-6 tracking-widest'} text-[10px] font-black uppercase`}>
-                {isFirst ? '👑 Top Performer' : getTier(mesero.puntos)}
+                {isFirst ? <><Icon name="crown" className="mr-1" />Top Performer</> : getTier(mesero.puntos)}
               </p>
               <p className={`${isFirst ? 'text-6xl text-white' : 'text-4xl'} font-mono font-black`} style={{ color: isFirst ? undefined : style.border }}>
                 {formatPoints(mesero.puntos)}

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth } from "@/lib/api";
+import { Icon } from "@/components/ui/Icon";
 
 interface AnalyticsData {
   puntos_totales: number;
@@ -90,7 +91,7 @@ export default function StaffAnalyticsPage() {
                 <div>
                   <div className="flex justify-between mb-2">
                     <span className="text-[10px] text-gray-400 font-bold uppercase">Calificación Promedio</span>
-                    <span className="text-xs text-pop-gold font-bold">{data?.avg_rating || 0} ★</span>
+                    <span className="text-xs text-pop-gold font-bold">{data?.avg_rating || 0} <Icon name="star" filled /></span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div className="h-full bg-pop-gold" style={{ width: `${((data?.avg_rating || 0) / 5) * 100}%` }} />

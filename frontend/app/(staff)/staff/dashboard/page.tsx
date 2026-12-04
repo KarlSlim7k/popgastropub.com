@@ -105,7 +105,7 @@ export default function WaiterDashboardPage() {
     <main className="pt-24 lg:pt-20 p-6 lg:p-10 min-h-screen bg-pop-black">
       <header className="mb-10">
         <h1 className="text-4xl lg:text-5xl font-black tracking-tighter text-white font-epilogue uppercase">
-          ¡Hola, {userName}! 🌟
+          ¡Hola, {userName}!
         </h1>
         <p className="text-gray-400 mt-2 text-base lg:text-lg font-manrope">
           Portal de mesero • Tu rendimiento en tiempo real

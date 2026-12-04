@@ -5,6 +5,7 @@ import { fetchWithAuth, fetchAPI } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Image from "next/image";
+import { Icon } from "@/components/ui/Icon";
 
 interface Tier {
   name: string;
@@ -181,7 +182,7 @@ export default function PuntosPage() {
       <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
         <div>
           <h1 className="text-4xl lg:text-7xl font-black tracking-tighter text-white font-epilogue uppercase leading-none">
-            ¡Hola, {userName.split(" ")[0]}! 👋
+            ¡Hola, {userName.split(" ")[0]}!
           </h1>
           <div className="flex items-center gap-3 mt-4">
             <span className="bg-pop-gold text-pop-black text-[10px] font-black uppercase px-3 py-1 rounded-full tracking-widest">
@@ -213,7 +214,7 @@ export default function PuntosPage() {
             <span className="material-symbols-outlined text-sm align-middle mr-1">
               {checkinDone ? "check_circle" : "location_on"}
             </span>
-            {checkinDone ? "Check-in ✓ +25 pts" : "Check-in (+25 pts)"}
+            {checkinDone ? "Check-in +25 pts" : "Check-in (+25 pts)"}
           </button>
         </div>
       </header>
@@ -295,7 +296,7 @@ export default function PuntosPage() {
                   Próximo Nivel
                 </h3>
                 <p className="text-2xl font-black text-white mt-1 uppercase">
-                  Hacia {nextTier?.name?.toUpperCase() || "POP ELITE"} 🏆
+                  Hacia {nextTier?.name?.toUpperCase() || "POP ELITE"} <Icon name="emoji_events" />
                 </p>
               </div>
               <p className="text-sm font-black text-pop-gold">

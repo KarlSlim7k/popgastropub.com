@@ -65,7 +65,7 @@ class FacturaController extends Controller
 
         // Push notification to client
         if ($factura->user_id && $oldStatus !== $validated['estado']) {
-            $labels = ['recibida' => 'Recibida', 'en_proceso' => 'En proceso', 'enviada_contadores' => 'Con contadores', 'completada' => '✅ Completada', 'rechazada' => '❌ Rechazada'];
+            $labels = ['recibida' => 'Recibida', 'en_proceso' => 'En proceso', 'enviada_contadores' => 'Con contadores', 'completada' => 'Completada', 'rechazada' => 'Rechazada'];
             PushNotificationController::sendToUser(
                 $factura->user_id,
                 'Actualización de tu factura',

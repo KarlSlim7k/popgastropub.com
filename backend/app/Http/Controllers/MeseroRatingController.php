@@ -66,7 +66,7 @@ class MeseroRatingController extends Controller
             $mesero->id,
             'new_rating',
             '¡Nueva calificación!',
-            "Un cliente te calificó con {$validated['rating']}★ (+30 pts)",
+            "Un cliente te calificó con {$validated['rating']} de 5 (+30 pts)",
             ['rating' => $validated['rating'], 'points_awarded' => 30]
         );
 

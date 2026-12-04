@@ -28,7 +28,9 @@ import {
   FALLBACK_HOME_MENU_IMAGE,
   getSupportedHomeImageUrl,
   HomeMenuCard,
+  stripEmoji,
 } from '@/lib/home-menu-categories';
+import { Icon } from "@/components/ui/Icon";
 
 const HERO_SLIDES = [
   {
@@ -201,10 +203,10 @@ export default function Home() {
               rel="noreferrer"
               target="_blank"
             >
-              🔥 HAZ TU PEDIDO AHORA
+              <Icon name="local_fire_department" />HAZ TU PEDIDO AHORA
             </a>
             <a className="border-2 border-[#F2C166] text-[#F2C166] hover:bg-[#F2C166] hover:text-black transition-all duration-300 font-black py-4 px-10 text-lg rounded-sm" href="/menu">
-              📍 VER MENÚ
+              <Icon name="restaurant_menu" className="mr-2" />VER MENÚ
             </a>
           </motion.div>
         </div>
@@ -239,7 +241,7 @@ export default function Home() {
             ) : promoHoy ? (
               <>
                 <div className="space-y-4 text-center md:text-left">
-                  <span className="bg-[#F2C166] text-surface font-black text-[10px] px-3 py-1 inline-block animate-pulse tracking-widest">🔥 PROMO ACTIVA HOY</span>
+                  <span className="bg-[#F2C166] text-surface font-black text-[10px] px-3 py-1 inline-block animate-pulse tracking-widest"><Icon name="local_fire_department" className="mr-1" />PROMO ACTIVA HOY</span>
                   <h2 className="text-secondary font-headline text-3xl md:text-5xl font-black">{promoHoy.titulo}</h2>
                   <p className="text-on-surface/70 font-body max-w-xl">{promoHoy.descripcion}</p>
                 </div>
@@ -305,7 +307,7 @@ export default function Home() {
                         fill
                         sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-110"
-                        alt={`${item.title} - POP Perote`}
+                        alt={`${stripEmoji(item.title)} - POP Perote`}
                         src={imageSrc}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
@@ -315,7 +317,7 @@ export default function Home() {
                         </div>
                       )}
                       <div className="absolute bottom-8 left-8 right-8">
-                        <h4 className="text-4xl font-headline font-black text-on-surface mb-2 tracking-tighter">{item.title}</h4>
+                        <h4 className="text-4xl font-headline font-black text-on-surface mb-2 tracking-tighter">{stripEmoji(item.title)}</h4>
                         <div className="md:h-0 md:opacity-0 md:group-hover:h-auto md:group-hover:opacity-100 transition-all duration-500 overflow-hidden h-auto opacity-100">
                           {item.desc && <p className="text-on-surface/70 text-sm mb-4">{item.desc}</p>}
                           <span className="text-[#F2C166] font-black text-sm flex items-center gap-2">EXPLORAR <span className="material-symbols-outlined text-sm">add</span></span>
@@ -524,7 +526,7 @@ export default function Home() {
           </div>
           <div className="flex flex-col sm:flex-row gap-4">
             <a href="/ubicacion" className="bg-primary text-on-primary font-black px-8 py-4 text-sm flex items-center justify-center gap-3 w-max hover:scale-[1.02] transition-transform">
-              📍 CÓMO LLEGAR
+              <Icon name="location_on" />CÓMO LLEGAR
             </a>
             <a
               className="border border-[#F2C166]/30 text-[#F2C166] font-black px-8 py-4 text-sm flex items-center justify-center gap-3 hover:bg-[#F2C166]/10 transition-colors"
@@ -532,7 +534,7 @@ export default function Home() {
               rel="noreferrer"
               target="_blank"
             >
-              💬 WHATSAPP
+              <Icon name="chat" />WHATSAPP
             </a>
           </div>
         </div>

@@ -20,7 +20,7 @@ const ALLOWED_IMAGE_HOSTS = new Set([
 export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   {
     id: 'sushi',
-    title: '🍣 SUSHI',
+    title: 'SUSHI',
     desc: 'Desde los clásicos hasta nuestras creaciones de autor más atrevidas.',
     label: '+40 ROLLOS',
     image:
@@ -29,7 +29,7 @@ export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   },
   {
     id: 'alitas',
-    title: '🍗 ALITAS',
+    title: 'ALITAS',
     desc: 'El toque crujiente perfecto con nuestras salsas secretas.',
     label: null,
     image:
@@ -38,7 +38,7 @@ export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   },
   {
     id: 'boneless',
-    title: '🔥 BONELESS',
+    title: 'BONELESS',
     desc: 'Pechuga de pollo seleccionada, empanizada al momento.',
     label: null,
     image:
@@ -47,7 +47,7 @@ export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   },
   {
     id: 'crepas',
-    title: '🥞 CREPAS',
+    title: 'CREPAS',
     desc: 'Dulces o saladas, preparadas con nuestra receta tradicional.',
     label: null,
     image:
@@ -56,7 +56,7 @@ export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   },
   {
     id: 'bebidas',
-    title: '🍹 BEBIDAS',
+    title: 'BEBIDAS',
     desc: 'Coctelería, refrescos y nuestras mezclas especiales.',
     label: null,
     image:
@@ -65,7 +65,7 @@ export const DEFAULT_HOME_MENU_CARDS: HomeMenuCard[] = [
   },
   {
     id: 'snacks',
-    title: '🍿 SNACKS',
+    title: 'SNACKS',
     desc: 'Para picar y compartir con amigos.',
     label: null,
     image:
@@ -91,4 +91,9 @@ export function getSupportedHomeImageUrl(value?: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/** Drops emojis from titles saved before the site switched to icons. */
+export function stripEmoji(text: string): string {
+  return text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim();
 }

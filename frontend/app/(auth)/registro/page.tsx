@@ -7,6 +7,7 @@ import { fetchAPI } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth-session";
 import { useAuth } from "@/lib/auth-provider";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { Icon } from "@/components/ui/Icon";
 
 interface AuthResponse {
   user: { id: number; name: string; email: string; role?: string; points?: number; tier?: string };
@@ -83,7 +84,7 @@ export default function RegistroPage() {
         <div className="text-center">
           <h1 className="text-3xl font-extrabold uppercase tracking-widest text-[#F2C777]">Crear Cuenta</h1>
           <p className="mt-3 inline-block rounded-full bg-[#D96725]/15 border border-[#D96725]/30 px-4 py-1.5 text-sm text-[#F2C894]">
-            🎁 Obtén 50 puntos de bienvenida al registrarte
+            <Icon name="redeem" className="mr-1.5" />Obtén 50 puntos de bienvenida al registrarte
           </p>
           {referralCode && <p className="mt-3 text-sm text-white/70">Invitación aplicada: <strong className="text-[#F2C777]">{referralCode}</strong></p>}
         </div>

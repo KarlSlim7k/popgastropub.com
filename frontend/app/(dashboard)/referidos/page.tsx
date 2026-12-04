@@ -37,7 +37,7 @@ export default function ReferidosPage() {
   };
 
   const shareWhatsApp = () => {
-    const text = encodeURIComponent(`¡Únete a POP Perote y gana 50 puntos de bienvenida! 🍣🎉 Regístrate aquí: ${referralUrl}`);
+    const text = encodeURIComponent(`¡Únete a POP Perote y gana 50 puntos de bienvenida! Regístrate aquí: ${referralUrl}`);
     window.open(`https://wa.me/?text=${text}`, "_blank");
   };
 

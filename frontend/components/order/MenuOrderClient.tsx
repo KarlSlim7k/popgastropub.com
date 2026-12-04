@@ -10,6 +10,8 @@ import ProductCustomizeModal from "./ProductCustomizeModal";
 import { hasPriceFromOptions, startingPrice } from "./pricing";
 import OrderCartDrawer from "./OrderCartDrawer";
 import CheckoutModal from "./CheckoutModal";
+import { Icon } from "@/components/ui/Icon";
+import { categoryIcon } from "@/lib/category-icons";
 
 export default function MenuOrderClient() {
   const [config, setConfig] = useState<OrderConfig | null>(null);
@@ -183,7 +185,7 @@ export default function MenuOrderClient() {
                   className="bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-2"
                 >
                   <span className="text-[#D96725]">#{ao.folio}</span>
-                  <span className="text-white/60">Ver seguimiento →</span>
+                  <span className="text-white/60">Ver seguimiento <Icon name="arrow_forward" /></span>
                 </Link>
               ))}
             </div>
@@ -244,7 +246,7 @@ export default function MenuOrderClient() {
                 : "bg-[#1C1C1C] text-white/60 hover:text-white border border-white/5"
             }`}
           >
-            🔥 Todos
+            <Icon name="restaurant_menu" className="mr-1.5" />Todos
           </button>
           {categories.map((cat) => (
             <button
@@ -256,7 +258,7 @@ export default function MenuOrderClient() {
                   : "bg-[#1C1C1C] text-white/60 hover:text-white border border-white/5"
               }`}
             >
-              {cat.emoji || "🍱"} {cat.nombre}
+              <Icon name={categoryIcon(cat.emoji, cat.nombre)} className="mr-1.5" />{cat.nombre}
             </button>
           ))}
         </div>
@@ -302,7 +304,7 @@ export default function MenuOrderClient() {
                   )}
                   {product.destacado && (
                     <span className="absolute top-4 right-4 bg-[#F2C777] text-[#0D0D0D] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
-                      Destacado ★
+                      Destacado <Icon name="star" filled />
                     </span>
                   )}
                 </div>

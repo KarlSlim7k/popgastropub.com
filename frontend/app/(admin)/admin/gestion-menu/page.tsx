@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { fetchWithAuth } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth-session";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { Icon } from "@/components/ui/Icon";
+import { IconPicker } from "@/components/ui/IconPicker";
+import { CATEGORY_ICONS, categoryIcon } from "@/lib/category-icons";
 
 interface OptionItem {
   name: string;
@@ -101,7 +104,7 @@ export default function AdminGestionMenuPage() {
   const [editingCat, setEditingCat] = useState<CategoryModel | null>(null);
   const [catForm, setCatForm] = useState<Partial<CategoryModel>>({
     name: "",
-    emoji: "🍣",
+    emoji: "",
     visible_online: true,
     is_bar_stars: false,
   });
@@ -283,7 +286,7 @@ export default function AdminGestionMenuPage() {
   // Category CRUD & Reorder
   const openCreateCat = () => {
     setEditingCat(null);
-    setCatForm({ name: "", emoji: "🍣", visible_online: true, is_bar_stars: false });
+    setCatForm({ name: "", emoji: "", visible_online: true, is_bar_stars: false });
     setShowCatModal(true);
   };
 
@@ -562,7 +565,7 @@ export default function AdminGestionMenuPage() {
               {categories.map((cat, idx) => (
                 <div key={cat.id} className="p-5 flex items-center justify-between gap-4 hover:bg-white/[0.02]">
                   <div className="flex items-center gap-4">
-                    <span className="text-2xl">{cat.emoji || "🍣"}</span>
+                    <span className="text-2xl text-pop-gold"><Icon name={categoryIcon(cat.emoji, cat.name)} /></span>
                     <div>
                       <p className="text-sm font-black text-white uppercase">{cat.name}</p>
                       <div className="flex items-center gap-2 mt-1">
@@ -657,7 +660,7 @@ export default function AdminGestionMenuPage() {
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.name}>
-                        {c.emoji || "🍣"} {c.name}
+                        {c.name}
                       </option>
                     ))}
                     {categories.length === 0 && <option value="Bebidas">Bebidas</option>}
@@ -956,12 +959,11 @@ export default function AdminGestionMenuPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Emoji (Icono)</label>
-                <input
-                  type="text"
-                  value={catForm.emoji || ""}
-                  onChange={(e) => setCatForm({ ...catForm, emoji: e.target.value })}
-                  className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none"
+                <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Icono</label>
+                <IconPicker
+                  value={categoryIcon(catForm.emoji, catForm.name)}
+                  onChange={(icon) => setCatForm({ ...catForm, emoji: icon })}
+                  icons={CATEGORY_ICONS}
                 />
               </div>
               <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl">

@@ -94,7 +94,7 @@ class MenuController extends Controller
                 ['nombre' => $categoryName],
                 [
                     'slug' => Str::slug($categoryName) ?: ('cat-' . Str::random(6)),
-                    'emoji' => '🍽️',
+                    'emoji' => null,
                     'orden' => (int) MenuCategoria::max('orden') + 1,
                     'activa' => true,
                     'visible_en_linea' => $categoryName !== 'JUEGOS',

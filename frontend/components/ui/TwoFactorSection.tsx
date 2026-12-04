@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { fetchAPI } from "@/lib/api";
+import { Icon } from "@/components/ui/Icon";
 
 interface TwoFactorStatus {
   enabled: boolean;
@@ -89,7 +90,7 @@ export function TwoFactorSection() {
         <div>
           <p className="text-sm font-semibold text-white">Autenticación de Dos Factores (2FA)</p>
           <p className="text-xs text-gray-500 mt-1">
-            {status.enabled ? "✅ Activo — tu cuenta está protegida con TOTP" : "Capa extra de seguridad con Google Authenticator"}
+            {status.enabled ? <><Icon name="check_circle" className="mr-1 text-green-400" />Activo — tu cuenta está protegida con TOTP</> : "Capa extra de seguridad con Google Authenticator"}
           </p>
         </div>
         {status.enabled ? (

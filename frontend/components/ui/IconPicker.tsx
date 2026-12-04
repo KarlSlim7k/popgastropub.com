@@ -21,15 +21,16 @@ interface IconPickerProps {
   value: string;
   onChange: (icon: string) => void;
   color?: string;
+  icons?: string[];
 }
 
-export function IconPicker({ value, onChange, color = "#F2C777" }: IconPickerProps) {
+export function IconPicker({ value, onChange, color = "#F2C777", icons = UNIQUE_ICONS }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
   const filtered = search
-    ? UNIQUE_ICONS.filter((i) => i.toLowerCase().includes(search.toLowerCase()))
-    : UNIQUE_ICONS;
+    ? icons.filter((i) => i.toLowerCase().includes(search.toLowerCase()))
+    : icons;
 
   const displayed = filtered.slice(0, 25);
 

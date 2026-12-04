@@ -23,7 +23,7 @@ class MenuCategoriaController extends Controller
 
         $validated = $request->validate([
             'nombre' => 'required|string|max:100|unique:menu_categorias,nombre',
-            'emoji' => 'nullable|string|max:16',
+            'emoji' => 'nullable|string|max:40',
             'descripcion' => 'nullable|string',
             'orden' => 'nullable|integer',
             'activa' => 'nullable|boolean',
@@ -34,7 +34,7 @@ class MenuCategoriaController extends Controller
         $category = MenuCategoria::create([
             'nombre' => $validated['nombre'],
             'slug' => Str::slug($validated['nombre']) ?: ('cat-' . Str::random(6)),
-            'emoji' => $validated['emoji'] ?? '🍽️',
+            'emoji' => $validated['emoji'] ?? 'restaurant',
             'descripcion' => $validated['descripcion'] ?? null,
             'orden' => $validated['orden'] ?? $request->input('sort_order', (int) MenuCategoria::max('orden') + 1),
             'activa' => $request->has('activa') ? $request->boolean('activa') : true,
@@ -61,7 +61,7 @@ class MenuCategoriaController extends Controller
 
         $validated = $request->validate([
             'nombre' => 'required|string|max:100|unique:menu_categorias,nombre,' . $menuCategoria->id,
-            'emoji' => 'nullable|string|max:16',
+            'emoji' => 'nullable|string|max:40',
             'descripcion' => 'nullable|string',
             'orden' => 'nullable|integer',
             'activa' => 'nullable|boolean',

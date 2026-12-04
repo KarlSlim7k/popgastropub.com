@@ -3,6 +3,7 @@
 import { useCallback, useState, useEffect } from "react";
 import { fetchWithAuth } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth-session";
+import { Icon } from "@/components/ui/Icon";
 
 interface Period {
   id: number;
@@ -110,7 +111,7 @@ export default function RankingPeriodosPage() {
                 disabled={rotating}
                 className="w-full py-4 bg-pop-orange/10 border border-pop-orange/30 text-pop-orange font-black uppercase text-xs tracking-widest rounded-xl hover:bg-pop-orange/20 transition-all disabled:opacity-50"
               >
-                {rotating ? "Rotando..." : "🔄 Cerrar Periodo y Comenzar Nuevo"}
+                {rotating ? "Rotando..." : <><Icon name="autorenew" className="mr-1.5" />Cerrar Periodo y Comenzar Nuevo</>}
               </button>
             </div>
           ) : (

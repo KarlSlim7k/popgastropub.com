@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { PointAction, formatPointsDisplay } from "@/lib/loyalty";
+import { Icon } from "@/components/ui/Icon";
 
 interface Props {
   actions: PointAction[];
@@ -78,7 +79,7 @@ export default function EarnPoints({ actions, welcomePoints }: Props) {
             transition={{ duration: 0.5, ease: EASE }}
             className="mt-6 bg-[#D96E30]/5 border border-[#D96E30]/20 rounded-lg p-5 flex flex-wrap items-center gap-4"
           >
-            <span className="text-3xl">🎁</span>
+            <span className="text-3xl text-[#D96E30]"><Icon name="redeem" /></span>
             <div className="flex-1 min-w-0">
               <strong className="text-[#D96E30] text-base block mb-0.5">
                 Bono de bienvenida — solo por registrarte

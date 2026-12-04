@@ -66,7 +66,7 @@ class ReservaController extends Controller
             app(ReservaMailService::class)->notifyCustomer($reserva, $validated['estado']);
 
             if ($reserva->user_id) {
-                $labels = ['confirmada' => '✅ Confirmada', 'cancelada' => '❌ Cancelada', 'completada' => 'Completada'];
+                $labels = ['confirmada' => 'Confirmada', 'cancelada' => 'Cancelada', 'completada' => 'Completada'];
                 if (isset($labels[$validated['estado']])) {
                     PushNotificationController::sendToUser(
                         $reserva->user_id,

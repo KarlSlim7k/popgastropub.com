@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
+
 interface PaginationProps {
   currentPage: number;
   lastPage: number;
@@ -21,7 +23,7 @@ export function Pagination({ currentPage, lastPage, total, onPageChange }: Pagin
           disabled={currentPage <= 1}
           className="px-4 py-2 text-xs font-black text-gray-400 bg-white/5 rounded-lg hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          ← Anterior
+          <Icon name="chevron_left" />Anterior
         </button>
         {Array.from({ length: Math.min(5, lastPage) }, (_, i) => {
           const page = Math.max(1, Math.min(currentPage - 2, lastPage - 4)) + i;
@@ -44,7 +46,7 @@ export function Pagination({ currentPage, lastPage, total, onPageChange }: Pagin
           disabled={currentPage >= lastPage}
           className="px-4 py-2 text-xs font-black text-gray-400 bg-white/5 rounded-lg hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          Siguiente →
+          Siguiente<Icon name="chevron_right" />
         </button>
       </div>
     </div>

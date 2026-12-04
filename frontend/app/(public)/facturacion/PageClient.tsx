@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { getAuthSession } from '@/lib/auth-session';
 import { fetchWithCsrf } from '@/lib/api';
+import { Icon } from "@/components/ui/Icon";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -494,9 +495,9 @@ export default function FacturacionPage() {
                 <p className="font-black text-white text-sm uppercase tracking-tight">Requisitos</p>
               </div>
               <ul className="space-y-2 text-xs text-white/50 leading-relaxed">
-                <li className="flex gap-2"><span className="text-[#F2C166] flex-shrink-0">→</span> RFC y Razón Social deben coincidir <strong className="text-white/70">exactamente</strong> con el SAT.</li>
-                <li className="flex gap-2"><span className="text-[#F2C166] flex-shrink-0">→</span> Solo se expiden facturas en el <strong className="text-white/70">mes en curso</strong>.</li>
-                <li className="flex gap-2"><span className="text-[#F2C166] flex-shrink-0">→</span> El ticket debe ser <strong className="text-white/70">legible</strong> y mostrar el folio y monto.</li>
+                <li className="flex gap-2"><Icon name="arrow_forward" className="text-[#F2C166]" /> RFC y Razón Social deben coincidir <strong className="text-white/70">exactamente</strong> con el SAT.</li>
+                <li className="flex gap-2"><Icon name="arrow_forward" className="text-[#F2C166]" /> Solo se expiden facturas en el <strong className="text-white/70">mes en curso</strong>.</li>
+                <li className="flex gap-2"><Icon name="arrow_forward" className="text-[#F2C166]" /> El ticket debe ser <strong className="text-white/70">legible</strong> y mostrar el folio y monto.</li>
               </ul>
             </div>
 

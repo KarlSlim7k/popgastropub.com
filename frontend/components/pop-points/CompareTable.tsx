@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Tier } from "@/lib/loyalty";
+import { Icon } from "@/components/ui/Icon";
 
 interface Props {
   tiers: Tier[];
@@ -75,7 +76,7 @@ export default function CompareTable({ tiers }: Props) {
                     style={{ color: t.color }}
                   >
                     {t.slug.toUpperCase()}
-                    {t.is_featured ? " ★" : ""}
+                    {t.is_featured && <Icon name="star" filled className="ml-1" />}
                   </th>
                 ))}
               </tr>
@@ -100,7 +101,7 @@ export default function CompareTable({ tiers }: Props) {
                         }`}
                       >
                         {cell === "check" ? (
-                          <span className="text-[#4caf82] text-lg">✓</span>
+                          <span className="text-[#4caf82] text-lg"><Icon name="check" /><span className="sr-only">Sí</span></span>
                         ) : cell === "dash" ? (
                           <span className="text-white/20">—</span>
                         ) : (

@@ -13,7 +13,6 @@ export type MenuItem = {
 export type MenuSection = {
   id: string;
   title: string;
-  emoji: string;
   items: MenuItem[];
 };
 
@@ -56,23 +55,23 @@ const IMG = {
 };
 
 const sectionMeta = [
-  ["Productos Nuevos", {"id":"nuevos","title":"Productos Nuevos","emoji":"✨"}],
-  ["Sushi clásico", {"id":"sushi-clasico","title":"Sushi Clásico","emoji":"🍣"}],
-  ["Sushi empanizado", {"id":"sushi-empanizado","title":"Sushi Empanizado","emoji":"🔥"}],
-  ["Sushi especial", {"id":"sushi-especial","title":"Sushi Especial","emoji":"⭐"}],
-  ["Sushi exótico", {"id":"sushi-exotico","title":"Sushi Exótico","emoji":"🌺"}],
-  ["Japón en tu mesa", {"id":"japon-en-tu-mesa","title":"Japón en tu Mesa","emoji":"🍜"}],
-  ["ONIGIRIS.", {"id":"onigiris","title":"Onigiris","emoji":"🍙"}],
-  ["Snacks", {"id":"snacks","title":"Snacks","emoji":"🍿"}],
-  ["ALITAS", {"id":"alitas","title":"Alitas","emoji":"🍗"}],
-  ["ALITAS GOURMET", {"id":"alitas-gourmet","title":"Alitas Gourmet","emoji":"🔥"}],
-  ["BONELESS", {"id":"boneless","title":"Boneless","emoji":"🍖"}],
-  ["POSTRES.", {"id":"postres","title":"Postres","emoji":"🍫"}],
-  ["BEBIDAS.", {"id":"bebidas","title":"Bebidas","emoji":"🍹"}],
-  ["MIXOLOGIA", {"id":"mixologia","title":"Mixología","emoji":"🍸"}],
-  ["JUEGOS", {"id":"juegos","title":"Juegos","emoji":"🎯"}],
-  ["MENÚ DEL BAR", {"id":"menu-bar","title":"Menú del Bar","emoji":"🍺"}],
-  ["CHAROLAS", {"id":"charolas","title":"Charolas","emoji":"🍱"}],
+  ["Productos Nuevos", {"id":"nuevos","title":"Productos Nuevos"}],
+  ["Sushi clásico", {"id":"sushi-clasico","title":"Sushi Clásico"}],
+  ["Sushi empanizado", {"id":"sushi-empanizado","title":"Sushi Empanizado"}],
+  ["Sushi especial", {"id":"sushi-especial","title":"Sushi Especial"}],
+  ["Sushi exótico", {"id":"sushi-exotico","title":"Sushi Exótico"}],
+  ["Japón en tu mesa", {"id":"japon-en-tu-mesa","title":"Japón en tu Mesa"}],
+  ["ONIGIRIS.", {"id":"onigiris","title":"Onigiris"}],
+  ["Snacks", {"id":"snacks","title":"Snacks"}],
+  ["ALITAS", {"id":"alitas","title":"Alitas"}],
+  ["ALITAS GOURMET", {"id":"alitas-gourmet","title":"Alitas Gourmet"}],
+  ["BONELESS", {"id":"boneless","title":"Boneless"}],
+  ["POSTRES.", {"id":"postres","title":"Postres"}],
+  ["BEBIDAS.", {"id":"bebidas","title":"Bebidas"}],
+  ["MIXOLOGIA", {"id":"mixologia","title":"Mixología"}],
+  ["JUEGOS", {"id":"juegos","title":"Juegos"}],
+  ["MENÚ DEL BAR", {"id":"menu-bar","title":"Menú del Bar"}],
+  ["CHAROLAS", {"id":"charolas","title":"Charolas"}],
 ] as const;
 
 const catalogRows: CatalogRow[] = [
@@ -233,7 +232,6 @@ function slugify(value: string) {
 export const menuSections: MenuSection[] = sectionMeta.map(([sourceCategory, meta]) => ({
   id: meta.id,
   title: meta.title,
-  emoji: meta.emoji,
   items: catalogRows
     .filter((row) => row.category === sourceCategory)
     .map((row) => ({

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-provider';
 import { fetchWithAuth } from '@/lib/api';
+import { Icon } from "@/components/ui/Icon";
 
 interface RankingUser {
   name: string;
@@ -186,7 +187,7 @@ export default function RankingPage() {
                   {displayName}
                 </h3>
                 <p className={`${isFirst ? 'text-pop-gold mt-2 mb-8 animate-pulse tracking-[0.3em]' : 'text-gray-500 mt-1 mb-6 tracking-widest'} text-[10px] font-black uppercase`}>
-                  {isFirst ? '👑 Top Performer' : category}
+                  {isFirst ? <><Icon name="crown" className="mr-1" />Top Performer</> : category}
                 </p>
                 <p className={`${isFirst ? 'text-6xl text-white text-glow' : 'text-4xl'} font-mono font-black`} style={{ color: isFirst ? undefined : style.border }}>
                   {formatPoints(mesero.puntos)}
