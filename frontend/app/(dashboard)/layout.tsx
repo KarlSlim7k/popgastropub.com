@@ -3,6 +3,7 @@
 import { RequireRole } from "@/lib/auth-provider";
 import ClientTopNav from "@/components/ui/ClientTopNav";
 import ClientBottomNav from "@/components/ui/ClientBottomNav";
+import { ClaimPointsBanner } from "@/components/order/ClaimPoints";
 
 export default function DashboardLayout({
   children,
@@ -51,6 +52,7 @@ export default function DashboardLayout({
             </div>
           </footer>
         </div>
+        <ClaimPointsBanner />
         <ClientBottomNav />
       </div>
     </RequireRole>

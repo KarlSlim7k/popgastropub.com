@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { fetchAPI, fetchWithAuth, openAuthenticatedFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
@@ -90,15 +90,30 @@ export function PedidosPosBoard() {
       .catch(() => {});
   }, []);
 
+  // Última marca recibida: si no cambió, el servidor responde sin consultar los pedidos.
+  const lastSync = useRef({ tab: "", version: "", fullAt: 0 });
+
   const fetchPedidos = useCallback(async () => {
     if (!token) return;
     try {
+      const last = lastSync.current;
+      // Cada minuto se pide la lista completa como respaldo.
+      const useVersion = last.tab === activeTab && Date.now() - last.fullAt < 60_000;
+      const query = useVersion ? `&version=${encodeURIComponent(last.version)}` : "";
       const res = await fetchWithAuth<{
+        unchanged?: boolean;
+        version?: string;
         data: Pedido[];
         counts: Counts;
         recepcion_activa: boolean;
         server_time: string;
-      }>(`/staff/pedidos?bucket=${activeTab}`, token);
+      }>(`/staff/pedidos?bucket=${activeTab}${query}`, token);
+
+      if (res.unchanged) {
+        if (res.server_time) setServerTime(res.server_time);
+        return;
+      }
+      lastSync.current = { tab: activeTab, version: res.version ?? "", fullAt: Date.now() };
 
       setPedidos(Array.isArray(res.data) ? res.data : []);
       if (res.counts) setCounts(res.counts);

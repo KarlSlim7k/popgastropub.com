@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\LoyaltyConfig;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -92,6 +93,15 @@ class PedidoResource extends JsonResource
             'puntos_ganados' => (int) $this->puntos_ganados,
             'puntos_estimados' => (int) floor((float) $this->total / 10),
             'puntos_acreditados_at' => $this->puntos_acreditados_at?->toIso8601String(),
+            // Solo para personal: enlace que se imprime como QR en el ticket térmico.
+            'reclamo' => $this->when(
+                in_array($request->user()?->role, ['admin', 'mesero'], true) && $this->resource->esReclamable(),
+                fn () => [
+                    'url' => rtrim((string) config('app.frontend_url', 'https://popgastropub.com'), '/')
+                        . "/pedido/{$this->folio}/recibo?t={$this->tracking_token}",
+                    'puntos' => LoyaltyConfig::pointsForAmount((float) $this->total),
+                ]
+            ),
             'notas' => $this->notas,
             'motivo_cancelacion' => $this->motivo_cancelacion,
             'impreso_at' => $this->impreso_at?->toIso8601String(),

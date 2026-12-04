@@ -40,6 +40,21 @@ export function saveActiveOrder(order: ActiveOrderRecord): void {
   const current = getActiveOrders();
   // Avoid duplicates
   const filtered = current.filter(o => o.folio !== order.folio);
-  const updated = [order, ...filtered].slice(0, 5); // Keep last 5 active orders
+  const updated = [order, ...filtered].slice(0, 10); // Keep last 10 orders
+  localStorage.setItem(ACTIVE_ORDERS_KEY, JSON.stringify(updated));
+}
+
+// Mismo plazo que Pedido::DIAS_PARA_RECLAMAR en el backend, que es quien lo valida.
+const CLAIM_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getClaimableOrders(): ActiveOrderRecord[] {
+  return getActiveOrders().filter(
+    o => o.invitado !== false && o.tracking_token && Date.now() - Date.parse(o.created_at) < CLAIM_WINDOW_MS
+  );
+}
+
+export function markOrdersLinked(folios: string[]): void {
+  if (typeof window === 'undefined') return;
+  const updated = getActiveOrders().map(o => (folios.includes(o.folio) ? { ...o, invitado: false } : o));
   localStorage.setItem(ACTIVE_ORDERS_KEY, JSON.stringify(updated));
 }

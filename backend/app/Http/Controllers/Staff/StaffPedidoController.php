@@ -10,6 +10,7 @@ use App\Models\Producto;
 use App\Models\Setting;
 use App\Services\PedidoConfigService;
 use App\Services\PedidoNotificationService;
+use App\Services\PedidoVersion;
 use App\Services\PuntosService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -31,6 +32,16 @@ class StaffPedidoController extends Controller
 
     public function index(Request $request)
     {
+        // La marca se lee antes de consultar: si algo cambia a la mitad, el siguiente ciclo lo recoge.
+        $version = PedidoVersion::current();
+        if ($request->query('version') === $version) {
+            return response()->json([
+                'unchanged' => true,
+                'version' => $version,
+                'server_time' => now()->toIso8601String(),
+            ]);
+        }
+
         $query = Pedido::with(['itemsRelation', 'validatorUser']);
 
         $filter = (string) ($request->input('bucket') ?: $request->input('estado') ?: '');
@@ -95,6 +106,7 @@ class StaffPedidoController extends Controller
         $recepcionActiva = filter_var($config['recepcion_activa'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
         return response()->json([
+            'version' => $version,
             'data' => PedidoResource::collection($paginated->items())->resolve(),
             'meta' => [
                 'current_page' => $paginated->currentPage(),
@@ -142,6 +154,7 @@ class StaffPedidoController extends Controller
             ['group' => 'pedidos', 'key' => 'recepcion_activa'],
             ['value' => $newState ? 'true' : 'false']
         );
+        PedidoVersion::bump();
 
         return response()->json([
             'message' => $newState ? 'Recepción de pedidos activada.' : 'Recepción de pedidos pausada.',

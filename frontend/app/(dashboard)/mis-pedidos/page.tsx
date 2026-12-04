@@ -95,6 +95,16 @@ export default function MisPedidosPage() {
                   </p>
                 </div>
 
+                {pedido.estado !== "cancelado" && (
+                  <Link
+                    href={`/pedido/${pedido.folio}/recibo`}
+                    className="text-[#F2C777] hover:underline font-black uppercase tracking-widest text-xs flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span className="material-symbols-outlined text-sm">receipt_long</span>
+                    {pedido.estado === "entregado" ? "Ticket y factura" : "Ticket"}
+                  </Link>
+                )}
+
                 <Link
                   href={`/pedido/${pedido.folio}`}
                   className="bg-white/10 hover:bg-[#D96725] text-white font-black uppercase tracking-widest text-xs px-6 py-3 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap"

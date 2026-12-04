@@ -11,6 +11,7 @@ class Factura extends Model
 
     protected $fillable = [
         'user_id',
+        'pedido_id',
         'ticket_path',
         'rfc',
         'razon_social',

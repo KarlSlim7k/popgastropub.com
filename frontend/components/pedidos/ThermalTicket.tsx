@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { QRCodeSVG } from "qrcode.react";
 
 export interface OrderItemOption {
   group_name?: string;
@@ -52,6 +53,8 @@ export interface ThermalOrder {
   total?: number;
   items?: OrderItem[];
   notas?: string | null;
+  /** Presente solo en pedidos de invitado que aún pueden reclamar puntos. */
+  reclamo?: { url: string; puntos: number };
 }
 
 interface ThermalTicketProps {
@@ -228,6 +231,27 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
                 *** LLEVAR TERMINAL FÍSICA ***
               </p>
             )}
+          </div>
+        </>
+      )}
+
+      {mode === "completo" && order.reclamo && (
+        <>
+          <div className="my-2 border-b border-dashed border-black" />
+          <div className="text-center" style={{ breakInside: "avoid" }}>
+            <p className="font-black text-[11px] uppercase">
+              {order.reclamo.puntos > 0
+                ? `Escanea y gana ${order.reclamo.puntos} POP Points`
+                : "Escanea tu ticket digital"}
+            </p>
+            {/* Corrección "L": menos módulos, más legibles en 203 dpi. */}
+            <QRCodeSVG
+              value={order.reclamo.url}
+              level="L"
+              marginSize={2}
+              style={{ width: "36mm", height: "36mm", display: "block", margin: "1mm auto" }}
+            />
+            <p className="text-[9px]">Válido 7 días · un solo uso</p>
           </div>
         </>
       )}

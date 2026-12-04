@@ -218,6 +218,7 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
         folio,
         tracking_token: trackingToken,
         created_at: new Date().toISOString(),
+        invitado: !session?.user,
       });
 
       clearCart();

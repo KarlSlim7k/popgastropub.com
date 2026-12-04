@@ -115,4 +115,6 @@ export interface ActiveOrderRecord {
   folio: string;
   tracking_token: string;
   created_at: string;
+  /** false cuando el pedido ya pertenece a una cuenta. */
+  invitado?: boolean;
 }

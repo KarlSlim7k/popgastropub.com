@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Services\PedidoVersion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Pedido extends Model
 {
     use HasFactory;
+
+    /** Días para vincular a una cuenta un pedido hecho como invitado. */
+    public const DIAS_PARA_RECLAMAR = 7;
 
     protected $table = 'pedidos';
 
@@ -81,6 +86,24 @@ class Pedido extends Model
         'impreso_at' => 'datetime',
         'archivado_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // Se avisa al confirmar la transacción para que el POS no lea datos a medias.
+        $bump = fn () => DB::afterCommit(fn () => PedidoVersion::bump());
+
+        static::created($bump);
+        static::updated($bump);
+        static::deleted($bump);
+    }
+
+    public function esReclamable(): bool
+    {
+        return $this->user_id === null
+            && $this->estado !== 'cancelado'
+            && $this->created_at !== null
+            && $this->created_at->greaterThan(now()->subDays(self::DIAS_PARA_RECLAMAR));
+    }
 
     public function user()
     {

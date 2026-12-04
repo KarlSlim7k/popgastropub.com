@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { fetchAPI } from "@/lib/api";
 import { getActiveOrders } from "@/components/order/cart-storage";
+import { ClaimPointsCard } from "@/components/order/ClaimPoints";
 
 const PICKUP_STEPS = [
   { key: "pendiente", label: "Recibido", icon: "receipt_long" },
@@ -47,7 +48,7 @@ function PedidoTrackingContent() {
 
       fetchAPI<any>(url)
         .then((res) => {
-          const data = res?.pedido || res;
+          const data = { ...(res?.pedido || res), recibo: res?.recibo, tracking_token: trackingToken };
           setPedido(data);
           setErrorMsg(null);
           if (data?.estado === "entregado" || data?.estado === "cancelado") {
@@ -124,6 +125,16 @@ function PedidoTrackingContent() {
             </p>
           </div>
         </div>
+
+        {pedido.recibo?.reclamable && (
+          <ClaimPointsCard
+            folio={pedido.folio}
+            token={pedido.tracking_token}
+            createdAt={pedido.created_at}
+            puntos={pedido.recibo.puntos_reclamables}
+            venceAt={pedido.recibo.reclamo_vence_at}
+          />
+        )}
 
         {isCancelled && (
           <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl space-y-1">
@@ -272,6 +283,15 @@ function PedidoTrackingContent() {
         </div>
 
         <div className="flex flex-wrap justify-center gap-4 pt-2">
+          {!isCancelled && (
+            <Link
+              href={`/pedido/${pedido.folio}/recibo${pedido.tracking_token ? `?t=${pedido.tracking_token}` : ""}`}
+              className="inline-flex items-center gap-2 bg-[#F2C777] hover:bg-white text-[#0D0D0D] font-black uppercase tracking-widest text-xs px-6 py-4 rounded-2xl transition-all"
+            >
+              <span className="material-symbols-outlined text-lg">receipt_long</span>
+              Ticket digital
+            </Link>
+          )}
           <a
             href={`https://wa.me/522828253243?text=${encodeURIComponent(
               `Hola POP Perote, consulto el estado de mi pedido #${pedido.folio}`

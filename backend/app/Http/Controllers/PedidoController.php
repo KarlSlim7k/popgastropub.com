@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\PedidoResource;
+use App\Models\Factura;
 use App\Models\MenuCategoria;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
@@ -285,8 +286,26 @@ class PedidoController extends Controller
             return response()->json(['message' => 'No autorizado para ver el seguimiento de este pedido.'], 403);
         }
 
+        $esPropio = $user && $pedido->user_id === $user->id;
+        $reclamable = $pedido->esReclamable();
+        $factura = $esPropio
+            ? Factura::where('pedido_id', $pedido->id)->latest('id')->first()
+            : null;
+
         return response()->json([
             'pedido' => new PedidoResource($pedido),
+            'recibo' => [
+                'es_propio' => (bool) $esPropio,
+                'reclamable' => $reclamable,
+                'puntos_reclamables' => $reclamable ? LoyaltyConfig::pointsForAmount((float) $pedido->total) : 0,
+                'reclamo_vence_at' => $reclamable
+                    ? $pedido->created_at->copy()->addDays(Pedido::DIAS_PARA_RECLAMAR)->toIso8601String()
+                    : null,
+                'factura_estado' => $factura?->estado,
+                'puede_facturar' => $esPropio
+                    && $pedido->estado === 'entregado'
+                    && (! $factura || $factura->estado === 'rechazada'),
+            ],
         ]);
     }
 

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { getAuthSession } from '@/lib/auth-session';
 import { fetchWithCsrf } from '@/lib/api';
+import { regimenesFiscales, usosCFDI } from '@/lib/cfdi';
 import { Icon } from "@/components/ui/Icon";
 
 const containerVariants = {
@@ -38,22 +39,6 @@ const faqs = [
     q: '¿Cuánto tardan en contactarme?',
     a: 'Nuestro equipo de contadores se pondrá en contacto contigo en un máximo de 24 horas hábiles.',
   },
-];
-
-const usosCFDI = [
-  'G01 — Adquisición de mercancias',
-  'G03 — Gastos en general',
-  'D10 — Pagos por servicios educativos',
-  'S01 — Sin efectos fiscales',
-];
-
-const regimenesFiscales = [
-  '601 — General de Ley Personas Morales',
-  '605 — Sueldos y Salarios e Ingresos Asimilados',
-  '616 — Sin obligaciones fiscales',
-  '621 — Incorporación Fiscal',
-  '625 — Actividades Empresariales con ingresos por comisiones',
-  '626 — Régimen Simplificado de Confianza',
 ];
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.popgastropub.com/api';

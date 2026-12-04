@@ -22,6 +22,7 @@ use App\Http\Controllers\LoyaltyController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MeseroRatingController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\PedidoClienteController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PromocionController;
 use App\Http\Controllers\PublicImageController;
@@ -157,6 +158,10 @@ Route::middleware(['auth:sanctum', 'token.full'])->group(function () {
 
     // Mis Pedidos
     Route::get('/mis-pedidos', [PedidoController::class, 'misPedidos']);
+    Route::post('/pedidos/reclamar', [PedidoClienteController::class, 'reclamar'])
+        ->middleware('throttle:10,1');
+    Route::post('/pedidos/{folio}/factura', [PedidoClienteController::class, 'facturar'])
+        ->middleware('throttle:10,1');
 
     // Recompensas
     Route::get('/recompensas/historial', [RecompensaController::class, 'history']);
