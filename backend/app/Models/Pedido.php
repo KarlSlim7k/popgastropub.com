@@ -54,6 +54,7 @@ class Pedido extends Model
         'motivo_cancelacion',
         'impreso_at',
         'impresiones_count',
+        'archivado_at',
         'notas',
         'items',
     ];
@@ -78,6 +79,7 @@ class Pedido extends Model
         'entregado_at' => 'datetime',
         'cancelado_at' => 'datetime',
         'impreso_at' => 'datetime',
+        'archivado_at' => 'datetime',
     ];
 
     public function user()

@@ -96,6 +96,7 @@ class PedidoResource extends JsonResource
             'motivo_cancelacion' => $this->motivo_cancelacion,
             'impreso_at' => $this->impreso_at?->toIso8601String(),
             'impresiones_count' => (int) $this->impresiones_count,
+            'archivado_at' => $this->archivado_at?->toIso8601String(),
             'confirmado_at' => $this->confirmado_at?->toIso8601String(),
             'en_preparacion_at' => $this->en_preparacion_at?->toIso8601String(),
             'listo_at' => $this->listo_at?->toIso8601String(),

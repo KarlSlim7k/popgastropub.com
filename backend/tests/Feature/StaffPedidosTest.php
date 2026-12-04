@@ -233,4 +233,37 @@ class StaffPedidosTest extends TestCase
             ->assertOk()
             ->assertJsonPath('orden_en_linea', false);
     }
+
+    public function test_admin_archives_and_deletes_only_finished_orders(): void
+    {
+        $pedido = Pedido::create([
+            'folio' => 'POP-ARC001',
+            'tracking_token' => 'tokenarc',
+            'tipo_entrega' => 'recoger',
+            'metodo_pago' => 'efectivo',
+            'estado' => 'pendiente',
+            'total' => 100,
+        ]);
+        $url = "/api/admin/pedidos/{$pedido->id}";
+
+        $this->actingAs($this->mesero, 'sanctum')->deleteJson($url)->assertForbidden();
+        $this->actingAs($this->admin, 'sanctum')->deleteJson($url)->assertStatus(422);
+        $this->actingAs($this->admin, 'sanctum')->patchJson("{$url}/archivar", ['archivar' => true])->assertStatus(422);
+
+        $pedido->update(['estado' => 'entregado']);
+
+        $this->actingAs($this->admin, 'sanctum')->patchJson("{$url}/archivar", ['archivar' => true])->assertOk();
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/staff/pedidos?bucket=all')
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('counts.all', 0)
+            ->assertJsonPath('counts.archivados', 1);
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/staff/pedidos?bucket=archivados')
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($this->admin, 'sanctum')->patchJson("{$url}/archivar", ['archivar' => false])->assertOk();
+        $this->assertNull($pedido->fresh()->archivado_at);
+
+        $this->actingAs($this->admin, 'sanctum')->deleteJson($url)->assertOk();
+        $this->assertDatabaseMissing('pedidos', ['id' => $pedido->id]);
+    }
 }

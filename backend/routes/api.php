@@ -241,6 +241,10 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:admin', 'throttle:admin-a
     Route::get('/dashboard/top-waiters', [DashboardController::class, 'topWaiters']);
     Route::get('/dashboard/live-menu', [DashboardController::class, 'liveMenu']);
 
+    // Pedidos: archivar / eliminar (solo admin)
+    Route::patch('/pedidos/{id}/archivar', [StaffPedidoController::class, 'archivar']);
+    Route::delete('/pedidos/{id}', [StaffPedidoController::class, 'destroy']);
+
     // Puntos POP
     Route::get('/puntos/stats', [PuntosController::class, 'stats']);
     Route::get('/puntos/tiers', [PuntosController::class, 'tiers']);

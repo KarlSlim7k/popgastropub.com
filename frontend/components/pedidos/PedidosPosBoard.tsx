@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { fetchAPI, fetchWithAuth, openAuthenticatedFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
+import { normalizeRole } from "@/lib/auth-session";
 import { useOrderSoundAlert } from "./useOrderSoundAlert";
 import { ThermalTicket, ThermalOrder } from "./ThermalTicket";
 import { KioskPrintHelpModal } from "./KioskPrintHelpModal";
@@ -21,6 +22,7 @@ interface Pedido extends ThermalOrder {
   estado_pago?: string;
   motivo_cancelacion?: string | null;
   impresiones_count?: number;
+  archivado_at?: string | null;
 }
 
 interface Counts {
@@ -29,6 +31,7 @@ interface Counts {
   por_entregar: number;
   historial_hoy: number;
   all: number;
+  archivados: number;
 }
 
 const ESTADO_BADGE: Record<string, string> = {
@@ -44,9 +47,10 @@ const ESTADO_BADGE: Record<string, string> = {
 export function PedidosPosBoard() {
   const { session } = useAuth();
   const token = session?.token;
+  const isAdmin = normalizeRole(session?.user?.role) === "admin";
 
   const [activeTab, setActiveTab] = useState<
-    "pendiente" | "en_cocina" | "por_entregar" | "historial_hoy" | "all"
+    "pendiente" | "en_cocina" | "por_entregar" | "historial_hoy" | "all" | "archivados"
   >("pendiente");
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [counts, setCounts] = useState<Counts>({
@@ -55,6 +59,7 @@ export function PedidosPosBoard() {
     por_entregar: 0,
     historial_hoy: 0,
     all: 0,
+    archivados: 0,
   });
   const [recepcionActiva, setRecepcionActiva] = useState(true);
   const [autoImprimir, setAutoImprimir] = useState(true);
@@ -157,6 +162,35 @@ export function PedidosPosBoard() {
     const motivo = window.prompt(`Motivo de cancelación para pedido #${p.folio || p.id}:`);
     if (!motivo || !motivo.trim()) return;
     await handleStatusChange(p.id, "cancelado", { motivo_cancelacion: motivo.trim() });
+  };
+
+  const handleArchivar = async (p: Pedido, archivar: boolean) => {
+    if (!token) return;
+    try {
+      await fetchWithAuth(`/admin/pedidos/${p.id}/archivar`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ archivar }),
+      });
+      toast.success(archivar ? "Pedido archivado" : "Pedido restaurado");
+      fetchPedidos();
+    } catch (err: any) {
+      toast.error(err?.message || "Error al archivar el pedido");
+    }
+  };
+
+  const handleEliminar = async (p: Pedido) => {
+    if (!token) return;
+    const ok = window.confirm(
+      `¿Eliminar definitivamente el pedido #${p.folio || p.id}? Esta acción no se puede deshacer.`
+    );
+    if (!ok) return;
+    try {
+      await fetchWithAuth(`/admin/pedidos/${p.id}`, token, { method: "DELETE" });
+      toast.success("Pedido eliminado");
+      fetchPedidos();
+    } catch (err: any) {
+      toast.error(err?.message || "Error al eliminar el pedido");
+    }
   };
 
   const validarPago = async (id: number | string) => {
@@ -275,6 +309,7 @@ export function PedidosPosBoard() {
           { id: "por_entregar", label: "Por Entregar", count: counts.por_entregar },
           { id: "historial_hoy", label: "Historial Hoy", count: counts.historial_hoy },
           { id: "all", label: "Todos", count: counts.all },
+          ...(isAdmin ? [{ id: "archivados", label: "Archivados", count: counts.archivados }] : []),
         ].map((tab) => (
           <button
             key={tab.id}
@@ -535,6 +570,27 @@ export function PedidosPosBoard() {
                       >
                         Marcar Entregado
                       </button>
+                    )}
+
+                    {isAdmin && (p.estado === "entregado" || p.estado === "cancelado") && (
+                      <>
+                        <button
+                          onClick={() => handleArchivar(p, !p.archivado_at)}
+                          className="px-3 py-2 bg-white/5 text-gray-300 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:text-white flex items-center gap-1.5"
+                        >
+                          <span className="material-symbols-outlined text-sm">
+                            {p.archivado_at ? "unarchive" : "archive"}
+                          </span>
+                          {p.archivado_at ? "Restaurar" : "Archivar"}
+                        </button>
+                        <button
+                          onClick={() => handleEliminar(p)}
+                          className="px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500/20 flex items-center gap-1.5"
+                        >
+                          <span className="material-symbols-outlined text-sm">delete</span>
+                          Eliminar
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>

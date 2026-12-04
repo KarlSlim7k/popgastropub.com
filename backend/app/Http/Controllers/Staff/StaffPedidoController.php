@@ -13,6 +13,7 @@ use App\Services\PedidoNotificationService;
 use App\Services\PuntosService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -34,7 +35,12 @@ class StaffPedidoController extends Controller
 
         $filter = (string) ($request->input('bucket') ?: $request->input('estado') ?: '');
 
-        if ($filter !== '' && $filter !== 'all' && $filter !== 'todos') {
+        // Los archivados solo se listan en su propia pestaña.
+        $filter === 'archivados'
+            ? $query->whereNotNull('archivado_at')
+            : $query->whereNull('archivado_at');
+
+        if (! in_array($filter, ['', 'all', 'todos', 'archivados'], true)) {
             if ($filter === 'activos') {
                 $query->whereIn('estado', ['pendiente', 'confirmado', 'en_preparacion', 'listo', 'en_camino']);
             } elseif ($filter === 'pendientes') {
@@ -60,13 +66,13 @@ class StaffPedidoController extends Controller
         $paginated = $query->orderByDesc('created_at')->paginate($perPage);
 
         $todayStart = Carbon::now('America/Mexico_City')->startOfDay()->utc();
-        $pendingCount = Pedido::where('estado', 'pendiente')->count();
-        $enCocinaCount = Pedido::whereIn('estado', ['confirmado', 'en_preparacion'])->count();
-        $porEntregarCount = Pedido::whereIn('estado', ['listo', 'en_camino'])->count();
-        $historialHoyCount = Pedido::whereIn('estado', ['entregado', 'cancelado'])
+        $pendingCount = Pedido::whereNull('archivado_at')->where('estado', 'pendiente')->count();
+        $enCocinaCount = Pedido::whereNull('archivado_at')->whereIn('estado', ['confirmado', 'en_preparacion'])->count();
+        $porEntregarCount = Pedido::whereNull('archivado_at')->whereIn('estado', ['listo', 'en_camino'])->count();
+        $historialHoyCount = Pedido::whereNull('archivado_at')->whereIn('estado', ['entregado', 'cancelado'])
             ->where('updated_at', '>=', $todayStart)
             ->count();
-        $allCount = Pedido::count();
+        $allCount = Pedido::whereNull('archivado_at')->count();
 
         $counts = [
             'pendiente' => $pendingCount,
@@ -79,9 +85,10 @@ class StaffPedidoController extends Controller
             'cocina' => $enCocinaCount,
             'listos' => $porEntregarCount,
             'activos' => $pendingCount + $enCocinaCount + $porEntregarCount,
-            'entregados' => Pedido::where('estado', 'entregado')->count(),
-            'cancelados' => Pedido::where('estado', 'cancelado')->count(),
+            'entregados' => Pedido::whereNull('archivado_at')->where('estado', 'entregado')->count(),
+            'cancelados' => Pedido::whereNull('archivado_at')->where('estado', 'cancelado')->count(),
             'todos' => $allCount,
+            'archivados' => Pedido::whereNotNull('archivado_at')->count(),
         ];
 
         $config = PedidoConfigService::getGroup();
@@ -286,6 +293,50 @@ class StaffPedidoController extends Controller
             'message' => 'Estado del pedido actualizado exitosamente.',
             'pedido' => new PedidoResource($pedido->fresh(['itemsRelation', 'statusLogs'])),
         ]);
+    }
+
+    public function archivar(Request $request, int $id)
+    {
+        $pedido = Pedido::findOrFail($id);
+        $archivar = $request->validate(['archivar' => 'required|boolean'])['archivar'];
+
+        if ($archivar) {
+            $this->assertFinalizado($pedido);
+        }
+
+        $pedido->update(['archivado_at' => $archivar ? now() : null]);
+
+        return response()->json([
+            'message' => $archivar ? 'Pedido archivado.' : 'Pedido restaurado.',
+            'pedido' => new PedidoResource($pedido->fresh(['itemsRelation'])),
+        ]);
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        $pedido = Pedido::findOrFail($id);
+        $this->assertFinalizado($pedido);
+
+        $comprobante = $pedido->comprobante_path;
+        // Ítems e historial se borran en cascada. Los POP Points ya acreditados se conservan.
+        $pedido->delete();
+
+        if ($comprobante) {
+            Storage::disk('local')->delete($comprobante);
+        }
+
+        Log::info('Pedido eliminado', ['folio' => $pedido->folio, 'admin_id' => $request->user()->id]);
+
+        return response()->json(['message' => 'Pedido eliminado.']);
+    }
+
+    private function assertFinalizado(Pedido $pedido): void
+    {
+        if (! in_array($pedido->estado, ['entregado', 'cancelado'], true)) {
+            throw ValidationException::withMessages([
+                'estado' => ['Solo se pueden archivar o eliminar pedidos entregados o cancelados.'],
+            ]);
+        }
     }
 
     public function impreso(int $id)
