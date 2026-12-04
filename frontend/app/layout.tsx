@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import CustomCursor from '../components/ui/CustomCursor'
 import ToasterProvider from '@/components/ui/ToasterProvider'
+import ModalViewport from '@/components/ui/ModalViewport'
 import { AuthProvider } from '@/lib/auth-provider'
 import './globals.css'
 
@@ -52,6 +53,7 @@ export default function RootLayout({
         <AuthProvider>
           <CustomCursor />
           <ToasterProvider />
+          <ModalViewport />
           {children}
         </AuthProvider>
       </body>

@@ -64,17 +64,17 @@ export default function StaffSidebar({ isOpen, onClose }: StaffSidebarProps) {
       {/* Backdrop for mobile */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          className="modal-lock fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] lg:hidden"
           onClick={onClose}
         />
       )}
 
       <nav
-        className={`fixed top-0 left-0 w-64 h-full bg-pop-darkGreen border-r border-white/10 z-50 flex flex-col transition-transform duration-300 transform ${
+        className={`fixed top-0 left-0 w-64 h-dvh lg:h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] bg-pop-darkGreen border-r border-white/10 z-[70] lg:z-50 flex flex-col transition-transform duration-300 transform ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="p-8 flex justify-between items-center">
+        <div className="p-5 desk:p-8 flex justify-between items-center">
           <Link
             href="/staff/dashboard"
             className="flex flex-col"
@@ -89,13 +89,14 @@ export default function StaffSidebar({ isOpen, onClose }: StaffSidebarProps) {
           </Link>
           <button
             onClick={onClose}
-            className="lg:hidden text-gray-500 hover:text-white"
+            aria-label="Cerrar menú"
+            className="modal-close lg:hidden text-gray-500 hover:text-white"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
 
-        <div className="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
+        <div className="flex-1 min-h-0 px-4 py-4 space-y-2 overflow-y-auto overscroll-contain">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -136,7 +137,7 @@ export default function StaffSidebar({ isOpen, onClose }: StaffSidebarProps) {
         >
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="w-full p-6 flex items-center gap-4 hover:bg-white/5 transition-colors text-left"
+            className="w-full p-4 desk:p-6 flex items-center gap-4 hover:bg-white/5 transition-colors text-left"
           >
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pop-orange to-pop-gold p-[2px] flex-shrink-0">
               <div className="w-full h-full rounded-full bg-pop-black flex items-center justify-center text-pop-gold font-bold text-xs uppercase">

@@ -342,19 +342,19 @@ export default function AdminNewsletterPage() {
 
       {/* Create broadcast modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setShowCreateModal(false)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-6 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-2xl flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-6 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-black uppercase font-epilogue tracking-tighter text-white">Nueva Campaña</h2>
                 <p className="text-[10px] text-pop-orange font-bold uppercase tracking-widest mt-1">Se crea como borrador en Resend</p>
               </div>
-              <button onClick={() => setShowCreateModal(false)} className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
+              <button onClick={() => setShowCreateModal(false)} aria-label="Cerrar" className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto no-scrollbar">
+            <div className="p-4 desk:p-6 space-y-5 min-h-0 overflow-y-auto overscroll-contain desk:max-h-[65vh] no-scrollbar">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Nombre interno (opcional)</label>
@@ -378,7 +378,7 @@ export default function AdminNewsletterPage() {
                 <textarea value={createForm.text} onChange={(e) => setCreateForm({ ...createForm, text: e.target.value })} rows={4} className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm" placeholder="Versión en texto plano" />
               </div>
             </div>
-            <footer className="p-6 border-t border-white/5 flex gap-3">
+            <footer className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3">
               <button onClick={() => setShowCreateModal(false)} className="flex-1 py-3 text-xs font-black text-gray-500 uppercase tracking-widest">Cancelar</button>
               <button onClick={handleCreateBroadcast} disabled={creating} className="flex-[2] py-3 bg-pop-gold text-pop-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-pop-lightGold shadow-lg disabled:opacity-50">{creating ? "Creando..." : "Crear Borrador"}</button>
             </footer>
@@ -388,19 +388,19 @@ export default function AdminNewsletterPage() {
 
       {/* View broadcast modal */}
       {viewBroadcast && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setViewBroadcast(null)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-6 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-2xl flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-6 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-black uppercase font-epilogue tracking-tighter text-white">{viewBroadcast.name || "Campaña"}</h2>
                 <span className={`inline-block mt-2 text-[10px] font-bold px-2.5 py-1 rounded uppercase tracking-wider ${STATUS_STYLES[viewBroadcast.status] ?? "bg-gray-700/50 text-gray-300"}`}>{statusLabel(viewBroadcast.status)}</span>
               </div>
-              <button onClick={() => setViewBroadcast(null)} className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
+              <button onClick={() => setViewBroadcast(null)} aria-label="Cerrar" className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto no-scrollbar">
+            <div className="p-4 desk:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain desk:max-h-[65vh] no-scrollbar">
               {viewLoading ? (
                 <p className="text-xs text-gray-500 uppercase tracking-widest">Cargando...</p>
               ) : (
@@ -436,19 +436,19 @@ export default function AdminNewsletterPage() {
 
       {/* Send confirmation modal */}
       {sendTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => !sending && setSendTarget(null)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-6 border-b border-white/5">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-6 shrink-0 border-b border-white/5">
               <h2 className="text-xl font-black uppercase font-epilogue tracking-tighter text-white">Confirmar Envío</h2>
             </header>
-            <div className="p-6 space-y-3">
+            <div className="p-4 desk:p-6 space-y-3 min-h-0 overflow-y-auto overscroll-contain">
               <p className="text-sm text-gray-300">
                 Vas a enviar la campaña <span className="text-white font-bold">&quot;{sendTarget.name || sendTarget.id}&quot;</span> a todos los suscriptores activos del segmento de newsletter.
               </p>
               <p className="text-xs text-red-400 font-bold uppercase tracking-widest">Esta acción no se puede deshacer.</p>
             </div>
-            <footer className="p-6 border-t border-white/5 flex gap-3">
+            <footer className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3">
               <button onClick={() => setSendTarget(null)} disabled={sending} className="flex-1 py-3 text-xs font-black text-gray-500 uppercase tracking-widest disabled:opacity-50">Cancelar</button>
               <button onClick={handleSend} disabled={sending} className="flex-[2] py-3 bg-pop-orange text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-pop-orange/90 shadow-lg disabled:opacity-50">{sending ? "Enviando..." : "Enviar Campaña"}</button>
             </footer>

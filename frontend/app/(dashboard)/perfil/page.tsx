@@ -260,16 +260,16 @@ export default function PerfilPage() {
       </div>
 
       {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setShowPasswordModal(false)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-6 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-6 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center">
               <h2 className="text-xl font-black uppercase font-epilogue tracking-tighter text-white">Cambiar Contraseña</h2>
-              <button onClick={() => setShowPasswordModal(false)} className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
+              <button onClick={() => setShowPasswordModal(false)} aria-label="Cerrar" className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-6 space-y-5">
+            <div className="p-4 desk:p-6 space-y-5 min-h-0 overflow-y-auto overscroll-contain">
               <div className="space-y-2">
                 <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Contraseña Actual</label>
                 <input type="password" value={pwForm.current_password} onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })} placeholder="••••••••" className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm placeholder-gray-600" />
@@ -283,7 +283,7 @@ export default function PerfilPage() {
                 <input type="password" value={pwForm.password_confirmation} onChange={(e) => setPwForm({ ...pwForm, password_confirmation: e.target.value })} placeholder="Repite la contraseña" className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm placeholder-gray-600" />
               </div>
             </div>
-            <footer className="p-6 border-t border-white/5 flex gap-3">
+            <footer className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3">
               <button onClick={() => setShowPasswordModal(false)} className="flex-1 py-3 text-xs font-black text-gray-500 uppercase tracking-widest">Cancelar</button>
               <button onClick={handlePasswordChange} disabled={saving} className="flex-[2] py-3 bg-pop-gold text-pop-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-pop-lightGold disabled:opacity-50">{saving ? "Actualizando..." : "Cambiar Contraseña"}</button>
             </footer>

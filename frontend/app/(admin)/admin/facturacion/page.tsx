@@ -378,10 +378,10 @@ export default function AdminFacturacionPage() {
 
       {/* Detail Modal */}
       {detailItem && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+        <div className="modal-root modal-sheet fixed inset-0 z-[90] flex items-end md:items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setDetailItem(null)} />
-          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
-            <header className="p-6 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-lg pb-[env(safe-area-inset-bottom)] flex flex-col max-h-full rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <header className="p-4 desk:p-6 shrink-0 border-b border-white/5 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-black uppercase font-epilogue tracking-tighter text-white">
                   F-{String(detailItem.id).padStart(4, "0")}
@@ -390,13 +390,14 @@ export default function AdminFacturacionPage() {
               </div>
               <button
                 onClick={() => setDetailItem(null)}
-                className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500"
+                aria-label="Cerrar"
+                className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
 
-            <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto no-scrollbar">
+            <div className="p-4 desk:p-6 space-y-5 min-h-0 overflow-y-auto overscroll-contain desk:max-h-[70vh] no-scrollbar [overflow-wrap:anywhere] desk:[overflow-wrap:normal]">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mb-1">Razón Social</p>
@@ -491,7 +492,7 @@ export default function AdminFacturacionPage() {
                   <p className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mb-3">Historial de Estados</p>
                   <div className="space-y-2">
                     {statusLog.map((log) => (
-                      <div key={log.id} className="flex items-center gap-3 text-xs">
+                      <div key={log.id} className="flex flex-wrap desk:flex-nowrap items-center gap-x-3 text-xs">
                         <span className="text-gray-500 font-mono text-[9px] w-28 flex-shrink-0">{new Date(log.created_at).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                         <span className="text-gray-400">{log.from_status}</span>
                         <span className="material-symbols-outlined text-gray-600 text-sm">arrow_forward</span>

@@ -52,10 +52,10 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex justify-end animate-in fade-in duration-200">
+    <div className="modal-root fixed inset-0 bg-black/80 backdrop-blur-sm z-[90] flex justify-end pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-in fade-in duration-200">
       <div className="bg-[#1C1C1C] border-l border-white/10 w-full max-w-md h-full flex flex-col justify-between shadow-2xl relative animate-in slide-in-from-right duration-300">
         {/* Header */}
-        <div className="p-6 border-b border-white/5 flex items-center justify-between">
+        <div className="p-4 desk:p-6 shrink-0 border-b border-white/5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-[#F2C777]">shopping_bag</span>
             <h2 className="text-xl font-black uppercase tracking-tight text-white">
@@ -64,16 +64,17 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
           </div>
           <button
             onClick={onClose}
-            className="text-white/50 hover:text-white p-2"
+            aria-label="Cerrar carrito"
+            className="modal-close text-white/50 hover:text-white p-2"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
 
         {/* Items List */}
-        <div className="p-6 overflow-y-auto flex-grow space-y-4">
+        <div className="p-4 desk:p-6 min-h-0 overflow-y-auto overscroll-contain flex-grow space-y-4">
           {items.length === 0 ? (
-            <div className="text-center py-20 space-y-4">
+            <div className="text-center py-6 desk:py-20 space-y-4">
               <span className="material-symbols-outlined text-white/20 text-6xl">remove_shopping_cart</span>
               <p className="text-white/50 font-bold">Tu carrito está vacío</p>
               <button
@@ -144,7 +145,7 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
 
         {/* Footer Summary & Checkout */}
         {items.length > 0 && (
-          <div className="p-6 bg-[#141414] border-t border-white/5 space-y-4">
+          <div className="p-4 desk:p-6 shrink-0 bg-[#141414] border-t border-white/5 space-y-3 desk:space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-white/60">Subtotal</span>
               <span className="text-lg font-black text-[#F2C777]">${subtotal.toFixed(2)} MXN</span>

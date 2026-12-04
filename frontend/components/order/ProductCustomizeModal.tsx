@@ -125,16 +125,17 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl relative">
+    <div className="modal-root modal-pad fixed inset-0 bg-black/80 backdrop-blur-md z-[90] flex items-center justify-center animate-in fade-in duration-200">
+      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-xl w-full max-h-full desk:max-h-[min(90vh,100%)] flex flex-col overflow-hidden shadow-2xl relative">
         <button
           onClick={onClose}
-          className="absolute top-6 right-6 w-10 h-10 bg-black/60 rounded-full flex items-center justify-center text-white/70 hover:text-white z-10"
+          aria-label="Cerrar"
+          className="modal-close absolute top-3 right-3 desk:top-6 desk:right-6 w-10 h-10 bg-black/60 rounded-full flex items-center justify-center text-white/70 hover:text-white z-10"
         >
           <span className="material-symbols-outlined">close</span>
         </button>
 
-        <div className="relative h-48 w-full bg-black/40 flex-shrink-0">
+        <div className="relative h-32 min-h-16 shrink desk:h-48 w-full bg-black/40">
           <Image
             src={getProductImage(product.imagen)}
             alt={product.nombre}
@@ -153,7 +154,7 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-6 flex-grow">
+        <div className="p-4 desk:p-6 min-h-28 shrink-[999] overflow-y-auto overscroll-contain space-y-6 flex-grow">
           <p className="text-xs text-white/60 leading-relaxed">
             {product.descripcion || "Personaliza tu platillo al gusto."}
           </p>
@@ -231,7 +232,7 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
           </div>
         </div>
 
-        <div className="p-6 bg-[#141414] border-t border-white/5 flex items-center justify-between gap-4 flex-shrink-0">
+        <div className="p-3 desk:p-6 bg-[#141414] border-t border-white/5 flex items-center justify-between gap-3 desk:gap-4 flex-shrink-0">
           <div className="flex items-center gap-3">
             <button
               type="button"

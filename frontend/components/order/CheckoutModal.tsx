@@ -234,20 +234,21 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
   const cambioEfectivo = pagoCon && Number(pagoCon) >= total ? Number(pagoCon) - total : 0;
 
   return (
-    // z-[90] queda sobre la barra de navegación; `my-auto` centra sin recortar la parte
-    // de arriba cuando el formulario es más alto que la pantalla.
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex items-start justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-2xl w-full my-auto p-6 md:p-8 space-y-6 relative shadow-2xl">
+    // z-[90] queda sobre las barras de navegación. En escritorio se desplaza toda la capa
+    // (`my-auto` centra sin recortar arriba); en móvil, solo el cuerpo de la ventana.
+    <div className="modal-root modal-pad fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex items-start justify-center overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-2xl w-full my-auto relative shadow-2xl flex flex-col max-h-full overflow-hidden desk:block desk:max-h-none desk:overflow-visible">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-6 right-6 text-white/50 hover:text-white"
+          aria-label="Cerrar"
+          className="modal-close absolute top-3 right-3 desk:top-6 desk:right-6 text-white/50 hover:text-white"
         >
           <span className="material-symbols-outlined">close</span>
         </button>
 
-        <div className="space-y-1">
-          <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white">
+        <div className="space-y-1 shrink-0 pl-5 pr-16 pt-5 pb-3 desk:px-8 desk:pt-8 desk:pb-0">
+          <h2 className="text-xl desk:text-3xl font-black uppercase tracking-tight text-white">
             Finalizar <span className="text-[#F2C777]">Pedido</span>
           </h2>
           <p className="text-xs text-white/60">
@@ -255,6 +256,7 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
           </p>
         </div>
 
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-5 pt-2 space-y-6 desk:overflow-visible desk:px-8 desk:pb-8 desk:pt-6">
         {pedidosCerrados && (
           <div className="bg-[#D96725]/15 border border-[#D96725]/50 p-4 rounded-2xl flex items-start gap-3">
             <span className="material-symbols-outlined text-xl text-[#F2C777]">schedule</span>
@@ -640,6 +642,7 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
             )}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

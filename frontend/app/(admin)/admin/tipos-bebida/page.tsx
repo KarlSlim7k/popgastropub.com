@@ -233,12 +233,12 @@ export default function AdminTiposBebidaPage() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+        <div className="modal-root modal-sheet fixed inset-0 z-[90] flex items-end md:items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={closeModal} />
-          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
-            <header className="p-6 lg:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
+          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-lg pb-[env(safe-area-inset-bottom)] flex flex-col max-h-full rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <header className="p-4 desk:p-6 desk:lg:p-8 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
               <div>
-                <h2 className="text-xl lg:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+                <h2 className="text-lg desk:text-xl desk:lg:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                   <span className="material-symbols-outlined text-pop-gold text-3xl">local_drink</span>
                   {editingItem ? "Editar Tipo" : "Nuevo Tipo"}
                 </h2>
@@ -246,12 +246,12 @@ export default function AdminTiposBebidaPage() {
                   Configuración para Ranking POP Bar Stars
                 </p>
               </div>
-              <button onClick={closeModal} className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-500">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
 
-            <div className="p-6 lg:p-8 space-y-6 max-h-[70vh] overflow-y-auto no-scrollbar">
+            <div className="p-4 desk:p-6 desk:lg:p-8 space-y-6 min-h-0 overflow-y-auto overscroll-contain desk:max-h-[70vh] no-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">
@@ -339,7 +339,7 @@ export default function AdminTiposBebidaPage() {
               </div>
             </div>
 
-            <footer className="p-6 lg:p-8 border-t border-white/5 flex gap-3">
+            <footer className="p-3 desk:p-6 desk:lg:p-8 shrink-0 border-t border-white/5 flex gap-3">
               <button onClick={closeModal} type="button" className="flex-1 py-4 text-gray-500 font-black uppercase text-[10px] tracking-widest">
                 Cancelar
               </button>

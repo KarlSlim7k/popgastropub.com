@@ -372,7 +372,7 @@ export default function MenuOrderClient() {
 
       {/* Floating Cart Bar */}
       {totalCartCount > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-xl px-4 z-40 animate-in fade-in slide-in-from-bottom-6 duration-300">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 w-full max-w-xl px-4 z-40 animate-in fade-in slide-in-from-bottom-6 duration-300">
           <div className="bg-[#1C1C1C] border border-[#F2C777]/30 rounded-3xl p-4 shadow-[0_10px_40px_rgba(0,0,0,0.8)] flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#D96725]/20 border border-[#D96725]/40 flex items-center justify-center text-[#F2C777] font-black text-lg">
@@ -430,16 +430,17 @@ export default function MenuOrderClient() {
 
       {/* Shipping Zones Modal */}
       {isZonesModalOpen && config && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-lg w-full p-6 md:p-8 space-y-6 relative">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/80 backdrop-blur-md z-[90] flex items-center justify-center animate-in fade-in duration-200">
+          <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-lg w-full p-5 desk:p-8 flex flex-col gap-4 desk:gap-6 max-h-full relative">
             <button
               onClick={() => setIsZonesModalOpen(false)}
-              className="absolute top-6 right-6 text-white/50 hover:text-white"
+              aria-label="Cerrar"
+              className="modal-close absolute top-3 right-3 desk:top-6 desk:right-6 text-white/50 hover:text-white"
             >
               <span className="material-symbols-outlined">close</span>
             </button>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">
+            <div className="space-y-2 shrink-0 pr-12 desk:pr-0">
+              <h2 className="text-xl desk:text-2xl font-black uppercase tracking-tight text-white">
                 Zonas de Envío y Horarios
               </h2>
               <p className="text-xs text-white/60">
@@ -447,7 +448,8 @@ export default function MenuOrderClient() {
               </p>
             </div>
 
-            <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
+            <div className="min-h-0 overflow-y-auto overscroll-contain space-y-4 desk:space-y-6">
+            <div className="space-y-3 desk:max-h-96 desk:overflow-y-auto pr-2">
               {config.zonas_envio.map((zone) => (
                 <div key={zone.id} className="bg-white/5 border border-white/5 p-4 rounded-2xl flex items-center justify-between">
                   <div>
@@ -478,10 +480,11 @@ export default function MenuOrderClient() {
                 </div>
               )}
             </div>
+            </div>
 
             <button
               onClick={() => setIsZonesModalOpen(false)}
-              className="w-full bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] text-white font-black uppercase tracking-widest text-xs py-3.5 rounded-xl transition-all"
+              className="shrink-0 w-full bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] text-white font-black uppercase tracking-widest text-xs py-3.5 rounded-xl transition-all"
             >
               Entendido
             </button>

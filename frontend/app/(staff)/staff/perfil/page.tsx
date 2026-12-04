@@ -102,16 +102,16 @@ export default function StaffPerfilPage() {
       </div>
 
       {showPwModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setShowPwModal(false)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md rounded-3xl overflow-hidden">
-            <div className="p-6 border-b border-white/5 flex justify-between items-center"><h2 className="text-xl font-black uppercase font-epilogue text-white">Cambiar Contraseña</h2><button onClick={() => setShowPwModal(false)} className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center text-gray-500"><span className="material-symbols-outlined">close</span></button></div>
-            <div className="p-6 space-y-5">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md flex flex-col max-h-full rounded-3xl overflow-hidden">
+            <div className="p-4 desk:p-6 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center"><h2 className="text-xl font-black uppercase font-epilogue text-white">Cambiar Contraseña</h2><button onClick={() => setShowPwModal(false)} aria-label="Cerrar" className="modal-close w-10 h-10 bg-white/5 rounded-full flex items-center justify-center text-gray-500"><span className="material-symbols-outlined">close</span></button></div>
+            <div className="p-4 desk:p-6 space-y-5 min-h-0 overflow-y-auto overscroll-contain">
               <div><label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Actual</label><input type="password" value={pwForm.current_password} onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })} className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm mt-2" /></div>
               <div><label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Nueva</label><input type="password" value={pwForm.password} onChange={(e) => setPwForm({ ...pwForm, password: e.target.value })} className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm mt-2" /></div>
               <div><label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Confirmar</label><input type="password" value={pwForm.password_confirmation} onChange={(e) => setPwForm({ ...pwForm, password_confirmation: e.target.value })} className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm mt-2" /></div>
             </div>
-            <div className="p-6 border-t border-white/5 flex gap-3"><button onClick={() => setShowPwModal(false)} className="flex-1 py-3 text-xs font-black text-gray-500 uppercase">Cancelar</button><button onClick={handlePassword} disabled={saving} className="flex-[2] py-3 bg-pop-gold text-pop-black text-xs font-black uppercase rounded-xl disabled:opacity-50">{saving ? "..." : "Cambiar"}</button></div>
+            <div className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3"><button onClick={() => setShowPwModal(false)} className="flex-1 py-3 text-xs font-black text-gray-500 uppercase">Cancelar</button><button onClick={handlePassword} disabled={saving} className="flex-[2] py-3 bg-pop-gold text-pop-black text-xs font-black uppercase rounded-xl disabled:opacity-50">{saving ? "..." : "Cambiar"}</button></div>
           </div>
         </div>
       )}

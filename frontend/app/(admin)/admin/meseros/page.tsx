@@ -352,24 +352,25 @@ export default function AdminMeserosPage() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/95 backdrop-blur-xl" onClick={closeModal} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-8 lg:p-10 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-xl flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-8 desk:lg:p-10 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
               <div>
-                <h2 className="text-2xl font-black text-white uppercase font-epilogue tracking-tighter">
+                <h2 className="text-lg desk:text-2xl font-black text-white uppercase font-epilogue tracking-tighter">
                   {editingWaiter ? "Editar Mesero" : "Nuevo Mesero"}
                 </h2>
                 <p className="text-[10px] text-pop-orange font-bold uppercase tracking-widest mt-1">Datos del Staff</p>
               </div>
               <button
                 onClick={closeModal}
-                className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-gray-500 hover:text-white transition-colors"
+                aria-label="Cerrar"
+                className="modal-close w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-gray-500 hover:text-white transition-colors"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-8 lg:p-10 space-y-6 max-h-[60vh] overflow-y-auto no-scrollbar">
+            <div className="p-4 desk:p-8 desk:lg:p-10 space-y-6 min-h-0 overflow-y-auto overscroll-contain desk:max-h-[60vh] no-scrollbar">
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Nombre</label>
@@ -534,7 +535,7 @@ export default function AdminMeserosPage() {
                 </div>
               </div>
             </div>
-            <footer className="p-8 lg:p-10 border-t border-white/5 flex gap-4">
+            <footer className="p-3 desk:p-8 desk:lg:p-10 shrink-0 border-t border-white/5 flex gap-4">
               <button onClick={closeModal} className="flex-1 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">
                 Descartar
               </button>
@@ -550,12 +551,12 @@ export default function AdminMeserosPage() {
       )}
 
       {showAdjustModal && adjustWaiter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/95 backdrop-blur-xl" onClick={closeAdjustModal} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-8 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-md flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-8 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center">
               <div>
-                <h2 className="text-2xl font-black text-white uppercase font-epilogue tracking-tighter flex items-center gap-3">
+                <h2 className="text-lg desk:text-2xl font-black text-white uppercase font-epilogue tracking-tighter flex items-center gap-3">
                   <span className="material-symbols-outlined text-pop-gold">add_circle</span>
                   Ajustar Puntos
                 </h2>
@@ -563,12 +564,13 @@ export default function AdminMeserosPage() {
               </div>
               <button
                 onClick={closeAdjustModal}
-                className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-gray-500 hover:text-white transition-colors"
+                aria-label="Cerrar"
+                className="modal-close w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-gray-500 hover:text-white transition-colors"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-8 space-y-6">
+            <div className="p-4 desk:p-8 space-y-6 min-h-0 overflow-y-auto overscroll-contain">
               <div className="space-y-2">
                 <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Categoría</label>
                 <select
@@ -609,7 +611,7 @@ export default function AdminMeserosPage() {
                 />
               </div>
             </div>
-            <footer className="p-8 border-t border-white/5 flex gap-4">
+            <footer className="p-3 desk:p-8 shrink-0 border-t border-white/5 flex gap-4">
               <button onClick={closeAdjustModal} className="flex-1 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">
                 Cancelar
               </button>

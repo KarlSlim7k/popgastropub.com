@@ -504,15 +504,15 @@ export default function AdminPuntosPage() {
       </section>
 
       {activeModal === "redeem" && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-white/5 flex justify-between items-center">
-              <h2 className="text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center" onClick={closeModal}>
+          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-xl max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 desk:p-6 gap-3 border-b border-white/5 flex justify-between items-center sticky top-0 z-10 bg-pop-cardGreen desk:static">
+              <h2 className="text-lg desk:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                 <span className="material-symbols-outlined text-pop-gold">redeem</span>Registrar Canje
               </h2>
-              <button onClick={closeModal} className="text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
             </div>
-            <div className="p-6 space-y-6">
+            <div className="p-4 desk:p-6 space-y-6">
               <div>
                 <label className={labelCls}>Buscar Miembro</label>
                 <input type="text" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); searchUsers(e.target.value, setSearchResults); }} placeholder="Nombre o email..." className={inputCls} />
@@ -535,7 +535,7 @@ export default function AdminPuntosPage() {
                 <input type="text" value={redeemForm.description} onChange={(e) => setRedeemForm({ ...redeemForm, description: e.target.value })} placeholder="Ej: Bebida gratis" className={inputCls} />
               </div>
             </div>
-            <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+            <div className="p-3 desk:p-6 border-t border-white/5 flex justify-end gap-3 sticky bottom-0 z-10 bg-pop-cardGreen desk:static">
               <button onClick={closeModal} className="px-6 py-2.5 text-sm font-semibold text-gray-400 border border-gray-700 rounded-lg hover:bg-gray-800/50">Cancelar</button>
               <button onClick={handleRedeem} disabled={loading} className="px-6 py-2.5 text-sm font-semibold text-pop-black bg-pop-gold rounded-lg hover:bg-pop-light-gold disabled:opacity-50">{loading ? "Procesando..." : "Confirmar Canje"}</button>
             </div>
@@ -544,15 +544,15 @@ export default function AdminPuntosPage() {
       )}
 
       {activeModal === "adjust" && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-white/5 flex justify-between items-center">
-              <h2 className="text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center" onClick={closeModal}>
+          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-xl max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 desk:p-6 gap-3 border-b border-white/5 flex justify-between items-center sticky top-0 z-10 bg-pop-cardGreen desk:static">
+              <h2 className="text-lg desk:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                 <span className="material-symbols-outlined text-pop-gold">add_circle</span>Ajustar Puntos
               </h2>
-              <button onClick={closeModal} className="text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
             </div>
-            <div className="p-6 space-y-6">
+            <div className="p-4 desk:p-6 space-y-6">
               <div>
                 <label className={labelCls}>Buscar Miembro</label>
                 <input type="text" value={adjustSearchQuery} onChange={(e) => { setAdjustSearchQuery(e.target.value); searchUsers(e.target.value, setAdjustSearchResults); }} placeholder="Nombre o email..." className={inputCls} />
@@ -576,7 +576,7 @@ export default function AdminPuntosPage() {
                 <input type="text" value={adjustForm.description} onChange={(e) => setAdjustForm({ ...adjustForm, description: e.target.value })} placeholder="Ej: Corrección manual" className={inputCls} />
               </div>
             </div>
-            <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+            <div className="p-3 desk:p-6 border-t border-white/5 flex justify-end gap-3 sticky bottom-0 z-10 bg-pop-cardGreen desk:static">
               <button onClick={closeModal} className="px-6 py-2.5 text-sm font-semibold text-gray-400 border border-gray-700 rounded-lg hover:bg-gray-800/50">Cancelar</button>
               <button onClick={handleAdjust} disabled={loading} className="px-6 py-2.5 text-sm font-semibold text-pop-black bg-pop-gold rounded-lg hover:bg-pop-light-gold disabled:opacity-50">{loading ? "Procesando..." : "Ajustar Puntos"}</button>
             </div>
@@ -585,15 +585,15 @@ export default function AdminPuntosPage() {
       )}
 
       {activeModal === "tier" && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-white/5 flex justify-between items-center">
-              <h2 className="text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center" onClick={closeModal}>
+          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-2xl max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 desk:p-6 gap-3 border-b border-white/5 flex justify-between items-center sticky top-0 z-10 bg-pop-cardGreen desk:static">
+              <h2 className="text-lg desk:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                 <span className="material-symbols-outlined text-pop-gold">workspace_premium</span>{editingId ? "Editar Nivel" : "Nuevo Nivel"}
               </h2>
-              <button onClick={closeModal} className="text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 desk:p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Nombre</label>
@@ -657,7 +657,7 @@ export default function AdminPuntosPage() {
                 </div>
               </div>
             </div>
-            <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+            <div className="p-3 desk:p-6 border-t border-white/5 flex justify-end gap-3 sticky bottom-0 z-10 bg-pop-cardGreen desk:static">
               <button onClick={closeModal} className="px-6 py-2.5 text-sm font-semibold text-gray-400 border border-gray-700 rounded-lg hover:bg-gray-800/50">Cancelar</button>
               <button onClick={handleSaveTier} disabled={loading} className="px-6 py-2.5 text-sm font-semibold text-pop-black bg-pop-gold rounded-lg hover:bg-pop-light-gold disabled:opacity-50">{loading ? "Guardando..." : editingId ? "Actualizar" : "Crear"}</button>
             </div>
@@ -666,15 +666,15 @@ export default function AdminPuntosPage() {
       )}
 
       {activeModal === "action" && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-white/5 flex justify-between items-center">
-              <h2 className="text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center" onClick={closeModal}>
+          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-2xl max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 desk:p-6 gap-3 border-b border-white/5 flex justify-between items-center sticky top-0 z-10 bg-pop-cardGreen desk:static">
+              <h2 className="text-lg desk:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                 <span className="material-symbols-outlined text-pop-gold">token</span>{editingId ? "Editar Acción" : "Nueva Acción"}
               </h2>
-              <button onClick={closeModal} className="text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close text-gray-500 hover:text-white"><span className="material-symbols-outlined text-2xl">close</span></button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 desk:p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Nombre</label>
@@ -722,7 +722,7 @@ export default function AdminPuntosPage() {
                 <label htmlFor="action-active" className="text-sm text-white font-semibold">Activo</label>
               </div>
             </div>
-            <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+            <div className="p-3 desk:p-6 border-t border-white/5 flex justify-end gap-3 sticky bottom-0 z-10 bg-pop-cardGreen desk:static">
               <button onClick={closeModal} className="px-6 py-2.5 text-sm font-semibold text-gray-400 border border-gray-700 rounded-lg hover:bg-gray-800/50">Cancelar</button>
               <button onClick={handleSaveAction} disabled={loading} className="px-6 py-2.5 text-sm font-semibold text-pop-black bg-pop-gold rounded-lg hover:bg-pop-light-gold disabled:opacity-50">{loading ? "Guardando..." : editingId ? "Actualizar" : "Crear"}</button>
             </div>

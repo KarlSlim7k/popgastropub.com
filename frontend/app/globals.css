@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 
+/* Pantalla con espacio de sobra. Todo lo demás (móvil vertical u horizontal) usa
+   el diseño compacto de las ventanas; `desk:` restaura el de escritorio. */
+@custom-variant desk (@media (min-width: 768px) and (min-height: 521px));
+
 :root {
   --pop-gold: #F2C166;
   --pop-light-gold: #F2D194;
@@ -18,6 +22,68 @@ body {
 
 body.public-menu-open .public-mobile-bottom-nav {
   display: none;
+}
+
+/* Ventanas (modales, drawers y bottom sheets).
+   .modal-root es la capa de pantalla completa; ocupa solo la parte visible, sin la
+   barra del navegador ni el teclado (--vv-* las publica <ModalViewport />). */
+@supports (height: 100dvh) {
+  .modal-root {
+    top: var(--vv-top, 0px);
+    bottom: auto;
+    height: var(--vv-height, 100dvh);
+  }
+}
+
+.modal-root {
+  overscroll-behavior: contain;
+}
+
+/* Margen alrededor de la ventana, respetando las safe areas de iOS. */
+.modal-pad {
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+.modal-sheet {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+@media (min-width: 768px) and (min-height: 521px) {
+  .modal-pad {
+    padding: 1rem;
+  }
+
+  .modal-sheet {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  /* La página de fondo no se desplaza mientras haya una ventana abierta. */
+  html:has(.modal-root, .modal-lock),
+  html:has(.modal-root, .modal-lock) body {
+    overflow: hidden;
+  }
+
+  .modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  /* Con menos de 16px, iOS hace zoom al enfocar y descuadra la ventana. */
+  .modal-root input:not([type="checkbox"], [type="radio"], [type="color"]),
+  .modal-root select,
+  .modal-root textarea {
+    min-width: 0;
+    font-size: 16px;
+  }
 }
 
 /* Table density */

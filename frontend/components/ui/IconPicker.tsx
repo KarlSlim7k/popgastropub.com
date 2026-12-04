@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 const ICONS = [
   "person", "favorite", "star", "workspace_premium", "military_tech",
@@ -27,6 +27,9 @@ interface IconPickerProps {
 export function IconPicker({ value, onChange, color = "#F2C777", icons = UNIQUE_ICONS }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const revealPanel = useCallback((panel: HTMLDivElement | null) => {
+    panel?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   const filtered = search
     ? icons.filter((i) => i.toLowerCase().includes(search.toLowerCase()))
@@ -49,7 +52,7 @@ export function IconPicker({ value, onChange, color = "#F2C777", icons = UNIQUE_
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full mt-2 left-0 right-0 bg-pop-cardGreen border border-white/10 rounded-xl shadow-2xl p-4">
+        <div ref={revealPanel} className="absolute z-50 top-full mt-2 left-0 right-0 bg-pop-cardGreen border border-white/10 rounded-xl shadow-2xl p-4">
           <input
             type="text"
             value={search}

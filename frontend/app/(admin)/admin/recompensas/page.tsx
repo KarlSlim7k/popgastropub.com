@@ -86,10 +86,10 @@ export default function AdminRecompensasPage() {
       </section>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/80" onClick={() => setShowModal(false)} />
-          <div className="relative w-full max-w-xl bg-pop-cardGreen border border-white/10 rounded-2xl p-6 space-y-4">
-            <h2 className="text-2xl font-black uppercase text-white">{editing ? "Editar recompensa" : "Nueva recompensa"}</h2>
+          <div className="relative w-full max-w-xl bg-pop-cardGreen border border-white/10 rounded-2xl p-5 desk:p-6 space-y-4 max-h-full overflow-y-auto overscroll-contain scroll-pb-20">
+            <h2 className="text-lg desk:text-2xl font-black uppercase text-white">{editing ? "Editar recompensa" : "Nueva recompensa"}</h2>
             <input value={form.nombre} onChange={(event) => setForm({ ...form, nombre: event.target.value })} placeholder="Nombre" className="w-full bg-pop-black border border-white/10 rounded-lg p-3 text-white" />
             <textarea value={form.descripcion} onChange={(event) => setForm({ ...form, descripcion: event.target.value })} placeholder="Descripción" className="w-full bg-pop-black border border-white/10 rounded-lg p-3 text-white" />
             <div className="grid grid-cols-2 gap-4">
@@ -99,7 +99,7 @@ export default function AdminRecompensasPage() {
               <label className="flex items-center gap-3 text-xs uppercase tracking-widest text-white"><input type="checkbox" checked={form.disponible} onChange={(event) => setForm({ ...form, disponible: event.target.checked })} /> Disponible</label>
             </div>
             <ImageUpload value={form.imagen || ""} onChange={(url) => setForm({ ...form, imagen: url })} folder="recompensas" />
-            <div className="flex justify-end gap-3 pt-3"><button onClick={() => setShowModal(false)} className="px-5 py-3 text-xs font-black uppercase text-gray-400">Cancelar</button><button onClick={save} className="px-5 py-3 rounded-lg bg-pop-gold text-pop-black text-xs font-black uppercase">Guardar</button></div>
+            <div className="flex justify-end gap-3 pt-3 sticky -bottom-5 -mx-5 px-5 pb-4 bg-pop-cardGreen desk:static desk:mx-0 desk:px-0 desk:pb-0"><button onClick={() => setShowModal(false)} className="px-5 py-3 text-xs font-black uppercase text-gray-400">Cancelar</button><button onClick={save} className="px-5 py-3 rounded-lg bg-pop-gold text-pop-black text-xs font-black uppercase">Guardar</button></div>
           </div>
         </div>
       )}

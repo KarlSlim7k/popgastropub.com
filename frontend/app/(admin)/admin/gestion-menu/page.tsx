@@ -621,12 +621,12 @@ export default function AdminGestionMenuPage() {
 
       {/* Product Modal with No-Code Option Groups Constructor */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+        <div className="modal-root modal-sheet fixed inset-0 z-[90] flex items-end md:items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setShowModal(false)} />
-          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-3xl rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[90vh] flex flex-col">
-            <header className="p-6 lg:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
+          <div className="relative bg-pop-cardGreen border-t md:border border-white/10 w-full max-w-3xl rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300 desk:max-h-[min(90vh,100%)] pb-[env(safe-area-inset-bottom)] flex flex-col max-h-full">
+            <header className="p-4 desk:p-6 desk:lg:p-8 shrink-0 gap-3 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
               <div>
-                <h2 className="text-xl lg:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
+                <h2 className="text-base desk:text-xl desk:lg:text-2xl font-black uppercase font-epilogue tracking-tighter text-white flex items-center gap-3">
                   <span className="material-symbols-outlined text-pop-gold text-3xl">restaurant</span>
                   {editingItem ? "Editar Platillo / Bebida" : "Nuevo Platillo / Bebida"}
                 </h2>
@@ -634,13 +634,14 @@ export default function AdminGestionMenuPage() {
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-400 hover:text-white"
+                aria-label="Cerrar"
+                className="modal-close w-10 h-10 flex items-center justify-center bg-white/5 rounded-full text-gray-400 hover:text-white"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
 
-            <div className="p-6 lg:p-8 space-y-6 overflow-y-auto no-scrollbar flex-1">
+            <div className="p-4 desk:p-6 desk:lg:p-8 space-y-6 min-h-0 overflow-y-auto overscroll-contain no-scrollbar flex-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Nombre</label>
@@ -787,7 +788,7 @@ export default function AdminGestionMenuPage() {
 
               {/* CONSTRUCTOR VISUAL NO-CODE DE GRUPOS DE OPCIONES */}
               <div className="space-y-4 pt-4 border-t border-white/5">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap desk:flex-nowrap gap-3 desk:gap-0 justify-between items-center">
                   <div>
                     <h3 className="text-white font-bold text-sm uppercase tracking-wider flex items-center gap-2">
                       <span className="material-symbols-outlined text-pop-gold">tune</span>
@@ -889,14 +890,14 @@ export default function AdminGestionMenuPage() {
                                 placeholder="Nombre opción"
                                 value={opt.name}
                                 onChange={(e) => updateOptionItem(gIdx, oIdx, { name: e.target.value })}
-                                className="flex-1 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none"
+                                className="flex-1 min-w-0 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none"
                               />
                               <input
                                 type="number"
                                 placeholder="Precio extra ($)"
                                 value={opt.price_extra}
                                 onChange={(e) => updateOptionItem(gIdx, oIdx, { price_extra: Number(e.target.value) })}
-                                className="w-32 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none font-mono"
+                                className="w-24 desk:w-32 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none font-mono"
                               />
                               <button
                                 type="button"
@@ -915,7 +916,7 @@ export default function AdminGestionMenuPage() {
               </div>
             </div>
 
-            <footer className="p-6 lg:p-8 border-t border-white/5 flex gap-3 bg-white/[0.01]">
+            <footer className="p-3 desk:p-6 desk:lg:p-8 shrink-0 border-t border-white/5 flex gap-3 bg-white/[0.01]">
               <button
                 onClick={() => setShowModal(false)}
                 type="button"
@@ -937,18 +938,18 @@ export default function AdminGestionMenuPage() {
 
       {/* Category Modal */}
       {showCatModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-pop-black/90 backdrop-blur-xl" onClick={() => setShowCatModal(false)} />
-          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl">
-            <header className="p-6 border-b border-white/5 flex justify-between items-center">
+          <div className="relative bg-pop-cardGreen border border-white/10 w-full max-w-lg flex flex-col max-h-full rounded-3xl overflow-hidden shadow-2xl">
+            <header className="p-4 desk:p-6 shrink-0 border-b border-white/5 flex justify-between items-center">
               <h3 className="text-lg font-black uppercase text-white font-epilogue">
                 {editingCat ? "Editar Categoría" : "Nueva Categoría"}
               </h3>
-              <button onClick={() => setShowCatModal(false)} className="text-gray-400 hover:text-white">
+              <button onClick={() => setShowCatModal(false)} aria-label="Cerrar" className="modal-close text-gray-400 hover:text-white">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </header>
-            <div className="p-6 space-y-4">
+            <div className="p-4 desk:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain">
               <div className="space-y-2">
                 <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Nombre de la Categoría</label>
                 <input
@@ -985,7 +986,7 @@ export default function AdminGestionMenuPage() {
                 />
               </div>
             </div>
-            <footer className="p-6 border-t border-white/5 flex gap-3">
+            <footer className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3">
               <button
                 onClick={() => setShowCatModal(false)}
                 className="flex-1 py-3 text-gray-400 font-black uppercase text-xs tracking-widest"

@@ -411,13 +411,13 @@ export default function StaffQrPage() {
       </section>
 
       {showConfirm && validacion?.valido && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="bg-pop-cardGreen border-2 border-pop-gold rounded-2xl p-8 max-w-md w-full space-y-6">
-            <h2 className="text-2xl font-black text-pop-gold text-center uppercase tracking-wider">Confirma el QR</h2>
+        <div className="modal-root modal-pad fixed inset-0 bg-black/80 flex items-center justify-center z-[90]">
+          <div className="bg-pop-cardGreen border-2 border-pop-gold rounded-2xl p-5 desk:p-8 max-w-md w-full space-y-4 desk:space-y-6 max-h-full overflow-y-auto overscroll-contain">
+            <h2 className="text-lg desk:text-2xl font-black text-pop-gold text-center uppercase tracking-wider">Confirma el QR</h2>
 
             <div className="space-y-1">
               <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest text-center">Monto total</p>
-              <p className="text-5xl font-black text-white text-center font-epilogue">{formatMXN(totalNum)}</p>
+              <p className="text-4xl desk:text-5xl font-black text-white text-center font-epilogue">{formatMXN(totalNum)}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -450,7 +450,7 @@ export default function StaffQrPage() {
 
             {error && <p className="text-red-500 text-xs font-bold uppercase tracking-widest text-center">{error}</p>}
 
-            <div className="flex gap-3">
+            <div className="flex gap-3 sticky -bottom-5 -mx-5 px-5 py-3 bg-pop-cardGreen desk:static desk:mx-0 desk:p-0">
               <button
                 onClick={() => setShowConfirm(false)}
                 disabled={submitting}

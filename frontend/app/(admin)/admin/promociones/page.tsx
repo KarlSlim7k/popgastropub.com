@@ -523,17 +523,17 @@ export default function AdminPromocionesPage() {
       </section>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-white/5 flex justify-between items-center">
-              <h2 className="text-2xl font-black uppercase font-epilogue tracking-tighter text-white">
+        <div className="modal-root modal-pad fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center" onClick={closeModal}>
+          <div className="bg-pop-cardGreen border border-white/10 rounded-xl w-full max-w-4xl max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 desk:p-6 gap-3 border-b border-white/5 flex justify-between items-center sticky top-0 z-10 bg-pop-cardGreen desk:static">
+              <h2 className="text-lg desk:text-2xl font-black uppercase font-epilogue tracking-tighter text-white">
                 {editingPromo ? "Editar Campaña" : "Crear Campaña"}
               </h2>
-              <button onClick={closeModal} className="text-gray-500 hover:text-white transition-colors">
+              <button onClick={closeModal} aria-label="Cerrar" className="modal-close text-gray-500 hover:text-white transition-colors">
                 <span className="material-symbols-outlined text-2xl">close</span>
               </button>
             </div>
-            <div className="p-6 space-y-6">
+            <div className="p-4 desk:p-6 space-y-6">
               <div>
                 <label className="text-[10px] uppercase font-bold text-gray-500 block mb-2">Nombre de la Promoción</label>
                 <input
@@ -858,7 +858,7 @@ export default function AdminPromocionesPage() {
                 </div>
               </div>
             </div>
-            <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+            <div className="p-3 desk:p-6 border-t border-white/5 flex flex-wrap justify-end gap-2 desk:gap-3 sticky bottom-0 z-10 bg-pop-cardGreen desk:static">
               {form.landingEnabled && (
                 <button onClick={() => setPreviewPromo(form)} className="px-6 py-2.5 text-sm font-semibold text-pop-gold border border-pop-gold/40 rounded-lg hover:bg-pop-gold/10 transition-all">
                   Previsualizar
@@ -879,10 +879,10 @@ export default function AdminPromocionesPage() {
       )}
 
       {previewPromo && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0D0D0D]" role="dialog" aria-modal="true" aria-label="Previsualización de landing">
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#F2C777]/20 bg-[#0D0D0D]/95 px-5 py-3 backdrop-blur">
+        <div className="modal-root fixed inset-0 z-[100] overscroll-contain overflow-y-auto bg-[#0D0D0D]" role="dialog" aria-modal="true" aria-label="Previsualización de landing">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#F2C777]/20 bg-[#0D0D0D]/95 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
             <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F2C777]">Vista previa · no publicada</p>
-            <button onClick={() => setPreviewPromo(null)} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#F2C894] hover:text-[#F2C777]">
+            <button onClick={() => setPreviewPromo(null)} className="modal-close flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#F2C894] hover:text-[#F2C777]">
               <span className="material-symbols-outlined text-lg">close</span>
               Cerrar
             </button>
@@ -892,14 +892,14 @@ export default function AdminPromocionesPage() {
       )}
 
       {insightsPromo && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={() => setInsightsPromo(null)}>
-          <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl border border-white/10 bg-pop-cardGreen" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between border-b border-white/5 p-6">
+        <div className="modal-root modal-pad fixed inset-0 z-[95] flex items-center justify-center bg-black/75 backdrop-blur-sm" onClick={() => setInsightsPromo(null)}>
+          <div className="max-h-full desk:max-h-[min(90vh,100%)] overflow-y-auto overscroll-contain scroll-py-20 w-full max-w-5xl rounded-xl border border-white/10 bg-pop-cardGreen" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-white/5 p-4 desk:p-6 sticky top-0 z-10 bg-pop-cardGreen desk:static">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-pop-gold">Métricas y leads</p>
-                <h2 className="mt-1 text-2xl font-black uppercase tracking-tight text-white font-epilogue">{insightsPromo.name}</h2>
+                <h2 className="mt-1 text-lg desk:text-2xl font-black uppercase tracking-tight text-white font-epilogue">{insightsPromo.name}</h2>
               </div>
-              <button onClick={() => setInsightsPromo(null)} className="text-gray-500 transition-colors hover:text-white">
+              <button onClick={() => setInsightsPromo(null)} aria-label="Cerrar" className="modal-close text-gray-500 transition-colors hover:text-white">
                 <span className="material-symbols-outlined text-2xl">close</span>
               </button>
             </div>
@@ -907,7 +907,7 @@ export default function AdminPromocionesPage() {
             {loadingInsights || !metrics ? (
               <p className="p-8 text-sm text-gray-400">Cargando métricas...</p>
             ) : (
-              <div className="space-y-7 p-6">
+              <div className="space-y-7 p-4 desk:p-6">
                 <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                   {[
                     { label: "Visitas", value: metrics.viewsCount.toLocaleString() },

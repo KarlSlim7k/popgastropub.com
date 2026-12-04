@@ -113,7 +113,7 @@ export default function LandingNav() {
       </nav>
 
       {mobileOpen && (
-        <div id="public-mobile-menu" className="md:hidden fixed inset-0 z-[70] bg-[#0D0D0D]/95 backdrop-blur-xl pt-20 px-6 pb-12 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Menú principal">
+        <div id="public-mobile-menu" className="modal-lock overscroll-contain md:hidden fixed inset-0 z-[70] bg-[#0D0D0D]/95 backdrop-blur-xl pt-20 px-6 pb-12 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Menú principal">
           <div className="flex flex-col gap-5">
             {NAV_LINKS.map((link) => (
               <Link

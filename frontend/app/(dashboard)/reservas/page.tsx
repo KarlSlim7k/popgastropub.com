@@ -319,22 +319,23 @@ export default function ReservasPage() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pop-black/80 backdrop-blur-sm">
-          <div className="bg-pop-cardGreen rounded-3xl border border-white/10 w-full max-w-lg p-8 space-y-6 shadow-2xl">
-            <div className="flex justify-between items-start">
+        <div className="modal-root modal-pad fixed inset-0 z-[90] flex items-center justify-center bg-pop-black/80 backdrop-blur-sm">
+          <div className="bg-pop-cardGreen rounded-3xl border border-white/10 w-full max-w-lg flex flex-col max-h-full p-5 desk:p-8 gap-4 desk:gap-6 shadow-2xl">
+            <div className="flex justify-between items-start gap-3 shrink-0">
               <div>
-                <h2 className="text-2xl font-black text-white font-epilogue uppercase tracking-tighter">Nueva Reservación</h2>
+                <h2 className="text-lg desk:text-2xl font-black text-white font-epilogue uppercase tracking-tighter">Nueva Reservación</h2>
                 <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Reserva tu mesa en POP Perote</p>
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="material-symbols-outlined text-gray-500 hover:text-white transition-all"
+                aria-label="Cerrar"
+                className="modal-close material-symbols-outlined text-gray-500 hover:text-white transition-all"
               >
                 close
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4">
+            <form onSubmit={handleCreate} className="space-y-4 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1 pb-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Nombre</label>
