@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\HomeConfigController;
 use App\Models\Setting;
+use App\Services\PedidoConfigService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +19,7 @@ class ConfiguracionController extends Controller
             'notificaciones' => Setting::getGroup('notificaciones'),
             'apariencia' => Setting::getGroup('apariencia'),
             'seguridad' => Setting::getGroup('seguridad'),
+            'pedidos' => PedidoConfigService::getGroup(),
             'home_menu' => ['cards' => HomeConfigController::resolveCards()],
         ]);
     }
@@ -25,7 +27,7 @@ class ConfiguracionController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'group' => 'required|string|in:general,notificaciones,apariencia,seguridad,home_menu',
+            'group' => 'required|string|in:general,notificaciones,apariencia,seguridad,home_menu,pedidos',
             'data' => 'required|array',
         ]);
 
@@ -33,6 +35,36 @@ class ConfiguracionController extends Controller
 
         if ($group === 'home_menu') {
             return $this->updateHomeMenu($request);
+        }
+
+        if ($group === 'pedidos') {
+            $data = $request->input('data');
+
+            if (isset($data['horarios_json']) && ! isset($data['horarios'])) {
+                $data['horarios'] = $data['horarios_json'];
+            }
+            unset($data['horarios_json']);
+
+            if (isset($data['auto_imprimir']) && ! isset($data['auto_imprimir_confirmar'])) {
+                $data['auto_imprimir_confirmar'] = $data['auto_imprimir'];
+            }
+            if (isset($data['foodbooking_activo']) && ! isset($data['mostrar_enlace_foodbooking'])) {
+                $data['mostrar_enlace_foodbooking'] = $data['foodbooking_activo'];
+            }
+            if (isset($data['tiempo_estimado_defecto']) && ! isset($data['tiempo_estimado_domicilio_min'])) {
+                $data['tiempo_estimado_domicilio_min'] = $data['tiempo_estimado_defecto'];
+            }
+
+            if (isset($data['zonas_envio']) && is_array($data['zonas_envio'])) {
+                $data['zonas_envio'] = json_encode($data['zonas_envio']);
+            }
+            if (isset($data['horarios']) && is_array($data['horarios'])) {
+                $data['horarios'] = json_encode($data['horarios']);
+            }
+
+            Setting::setGroup('pedidos', $data);
+
+            return response()->json(['message' => 'Configuración de pedidos guardada']);
         }
 
         Setting::setGroup($group, $request->input('data'));
@@ -57,7 +89,7 @@ class ConfiguracionController extends Controller
                 'string',
                 'max:500',
                 function (string $attribute, mixed $value, \Closure $fail) {
-                    if (!HomeConfigController::isAllowedImageUrl((string) $value)) {
+                    if (! HomeConfigController::isAllowedImageUrl((string) $value)) {
                         $fail('La imagen debe subirse desde el panel o pertenecer a un dominio permitido.');
                     }
                 },
@@ -102,11 +134,12 @@ class ConfiguracionController extends Controller
     private function extractStoredHomePaths(): array
     {
         $raw = Setting::getGroup('home_menu')['cards'] ?? null;
-        if (!is_string($raw) || $raw === '') {
+        if (! is_string($raw) || $raw === '') {
             return [];
         }
 
         $decoded = json_decode($raw, true);
+
         return is_array($decoded) ? $this->collectHomePaths($decoded) : [];
     }
 
@@ -118,7 +151,7 @@ class ConfiguracionController extends Controller
     {
         $paths = [];
         foreach ($cards as $card) {
-            if (!is_array($card)) {
+            if (! is_array($card)) {
                 continue;
             }
             $path = HomeConfigController::extractHomeStoragePath($card['image'] ?? null);

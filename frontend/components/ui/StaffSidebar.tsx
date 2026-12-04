@@ -16,6 +16,7 @@ const navItems = [
   },
   { label: "Carta / Menú", href: "/staff/menu", icon: "restaurant_menu" },
   { label: "Ranking POP Stars", href: "/staff/ranking", icon: "star" },
+  { label: "Gestión Pedidos", href: "/staff/pedidos", icon: "point_of_sale" },
   { label: "Analíticas", href: "/staff/analiticas", icon: "monitoring" },
 ];
 

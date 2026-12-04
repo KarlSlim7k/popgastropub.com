@@ -1,7 +1,7 @@
 # AGENTS.md — POP Perote
 
 > Project context for AI coding agents: OpenCode, Claude Code, Gemini, Codex.
-> Last updated: June 2026
+> Last updated: December 2026
 
 ---
 
@@ -13,20 +13,19 @@
 **Phone:** 282-825-32-43 | **Google Rating:** 4.4 ★
 **Hours:** Mon/Wed-Thu 14:00-21:30, Fri-Sat 14:00-22:00, Sun 14:00-21:00, **Tuesday: CLOSED**
 **Specialties:** Sushi (40+ rolls), Wings (10 sauces), Boneless, Crepes, Snacks
-**Ordering System:** FoodBooking (existing integration)
+**Ordering System:** Internal online ordering (delivery & pickup via POP Perote) + temporary secondary FoodBooking link (togglable from `/admin/configuracion`)
 **Social:** Facebook @pop.perote (5.2K), Instagram @pop_perote, TikTok
 
-### Scope Clarification (Updated June 2026)
+### Scope Clarification (Updated December 2026)
 
-**FoodBooking** is the restaurant's primary platform for managing ALL food and beverage orders (sushi, wings, boneless, crepes, snacks, beverages, etc.). The restaurant actively uses FoodBooking for daily operations.
-
-**POP Perote (this platform)** does NOT manage food orders. Its scope is limited to:
-- **Beverage menu management** — Only beverages, large alcoholic bottles (wines, spirits), and mixology items are managed in the POP admin menu. These are the ONLY products tracked for the waiter ranking system.
-- **POP Bar Stars ranking** — Waiters earn points exclusively from beverage sales (cocktails, premium drinks, pitchers, bottles, combos). Food items do NOT contribute to the ranking.
-- **Customer loyalty (POP Points)** — Points are earned from all purchases (tracked via QR tickets in-restaurant), but the admin menu CRUD only manages beverages for ranking purposes.
-- **CFDI invoicing, promotions, reservations** — These modules operate independently of FoodBooking.
-
-The standalone `/orden` page was removed (redirects 301 → `/menu`). The `OrderPanel` component (`frontend/components/order/`) lives on as the cart/order modal embedded in `/menu` — it is NOT legacy. It is purely informational (no checkout); actual ordering goes through FoodBooking.
+**POP Perote (this platform)** now manages internal online orders for **delivery** and **in-store pickup**, in addition to loyalty, CFDI invoicing, promotions, reservations, and staff motivation:
+- **Internal online ordering (`/menu` → cart → checkout → `/pedido/[folio]` & `/mis-pedidos`):** Supports both guests (no login required, tracked by `folio` + 64-char `tracking_token`) and authenticated clients (`Sanctum` optional). All pricing, modifier extras, shipping zones, and operating hours (`America/Mexico_City`, Tuesdays closed, emergency `recepcion_activa` toggle) are enforced exclusively in Laravel (`PedidoPricingService`, `RestaurantScheduleService`, `PedidoController`).
+- **Delivery zones in Perote (configurable no-code in `/admin/configuracion`):** Centro y Fortaleza de San Carlos (min. $0.00 MXN), Col. El Sabinal / Sur de Perote (min. $150.00 MXN), Los Molinos / Sierra de Agua (min. $250.00 MXN); configurable shipping fees per zone.
+- **Offline-only payments:** `efectivo` (with optional `pago_con` to calculate change), `transferencia` SPEI (bank details + mandatory receipt upload stored on private `'local'` disk and streamed only to `mesero`/`admin` via `/api/staff/pedidos/{id}/comprobante`, blocking progression to `en_camino`/`entregado` until staff validates payment), and `terminal` (physical terminal at delivery/counter). No online card gateways.
+- **Real-time POS & 58mm thermal printing (`/staff/pedidos`, `/admin/pedidos`):** Lightweight 5s cursor polling + Web Push VAPID + Web Audio chime + silent 58mm ticket printing for USB thermal printer `POS-5890U` (`<ThermalTicket />` + `@media print` / Chrome-Edge `--kiosk-printing`).
+- **Modular No-Code Menu CRUD (`/admin/gestion-menu`, `/staff/menu`):** Visual category manager (`menu_categorias`), modifier group builder (`grupos_opciones`), and quick availability/online toggles. **`GET /api/menu` and POP Bar Stars waiter ranking remain strictly scoped to beverage sales** (`Producto::BEVERAGE_CATEGORIES`, in-restaurant). Food items never contribute to waiter ranking.
+- **Customer loyalty (POP Points):** Online orders placed by logged-in users automatically credit POP Points idempotently (`puntos_acreditados_at` + `lockForUpdate()`) when the order reaches `entregado` (`PuntosService::asignarPuntosPorPedido`), complementing in-restaurant QR ticket redemptions.
+- **FoodBooking link:** Kept only as a temporary discrete secondary link on `/menu` (togglable via `mostrar_enlace_foodbooking` in `/admin/configuracion`). `/orden` still 301 redirects to `/menu`, while `/admin/pedidos` now hosts the live POS board.
 
 ---
 
@@ -73,18 +72,19 @@ The standalone `/orden` page was removed (redirects 301 → `/menu`). The `Order
 ## Project Modules
 
 1. **Landing Page** — Hero with video, promos, menu, loyalty teaser, testimonials, location
-2. **Menu** — Beverage catalog (drinks, bottles, mixology) for ranking, product cards, FoodBooking link for full menu
+2. **Menu & Online Ordering** — Modular food & beverage catalog (`GET /api/pedidos/catalogo`), modifiers (`grupos_opciones`), guest/auth checkout, real-time order tracking (`/pedido/[folio]`), plus `GET /api/menu` strictly for beverage ranking and temporary secondary FoodBooking link
 3. **Promotions** — Active promos, weekly calendar, FOMO
 4. **POP Points** — Loyalty system with tiers (Fan → Lover → VIP → Elite)
 5. **CFDI Invoicing** — Ticket upload, tax data, manual review/status tracking by admin + accountant email
 6. **POP Bar Stars** — Internal waiter ranking by beverage sales
-7. **Admin Panel** — Dashboard, CRUD for menu (beverages only)/promos/users/waiters/invoices
+7. **Admin & POS Panel** — Dashboard, live POS order board & 58mm thermal printing (`/admin/pedidos`, `/staff/pedidos`), modular no-code menu/category/modifier CRUD (`/admin/gestion-menu`), promos/users/waiters/invoices/settings (`/admin/configuracion`)
 8. **Location & Contact** — Map, hours, WhatsApp, reservations
 9. **Two-Factor Authentication (2FA)** — TOTP-based login second factor (`TwoFactorController`, `two_factor_secret`/`two_factor_enabled` on `User`)
 10. **Push Notifications** — Web Push (VAPID) for order/factura status updates (`PushNotificationController`, `SendPushNotification` job)
 11. **QR Ticket Redemption** — In-restaurant tickets signed with `QrSignatureService`, redeemed for POP Points and waiter credit (`TicketRedeemController`, `Staff/TicketGeneratorController`, `TicketValidator`)
 12. **Referral Program** — Referral codes, pending/confirmed referrals, bonus points (`ReferralController`)
 13. **Social Auth** — Login/registration via Google, Facebook and X (Twitter) OAuth2 (`SocialAuthController`)
+14. **Online Ordering & Thermal POS** — Delivery/pickup order workflow (`PedidoController`, `StaffPedidoController`, `PedidoPricingService`, `PedidoConfigService`, `RestaurantScheduleService`, `PedidoNotificationService`, `ThermalTicket`)
 
 ---
 
@@ -275,7 +275,8 @@ X_REDIRECT_URI=
 
 ## Key Integrations
 
-- **FoodBooking:** Restaurant's primary platform for ALL food & beverage orders. POP links to it for ordering; POP does NOT manage orders internally
+- **Internal Online Ordering & Thermal POS:** Hybrid guest/Sanctum checkout (`/menu` → `/pedido/[folio]`), private SPEI receipt storage, 5s POS polling (`/staff/pedidos` & `/admin/pedidos`), and silent 58mm thermal printing (`POS-5890U` USB via `@media print` / `--kiosk-printing`)
+- **FoodBooking:** Discrete temporary secondary link on `/menu` (togglable from `/admin/configuracion`)
 - **Social Auth:** Google, Facebook and X (Twitter) OAuth2 login/registration (`SocialAuthController`)
 - **Web Push (VAPID):** Push notifications for order/factura status updates
 - **Google Maps:** Location embed

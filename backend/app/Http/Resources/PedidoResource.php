@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class PedidoResource extends JsonResource
+{
+    public const ESTADO_LABELS = [
+        'pendiente' => 'Recibido / Pendiente',
+        'confirmado' => 'Confirmado',
+        'en_preparacion' => 'En preparación',
+        'listo' => 'Listo',
+        'en_camino' => 'En camino',
+        'entregado' => 'Entregado',
+        'cancelado' => 'Cancelado',
+    ];
+
+    public function toArray(Request $request): array
+    {
+        $addressParts = array_filter([
+            $this->direccion_calle,
+            $this->direccion_colonia,
+            $this->zona_nombre,
+        ]);
+
+        $itemsPayload = $this->whenLoaded('itemsRelation', function () {
+            return $this->itemsRelation->map(function ($item) {
+                $selected = is_array($item->opciones_seleccionadas) ? $item->opciones_seleccionadas : [];
+                $optionsAlias = array_map(function ($opt) {
+                    return [
+                        'group_name' => $opt['nombre_grupo'] ?? $opt['group_name'] ?? '',
+                        'name' => $opt['nombre_opcion'] ?? $opt['name'] ?? '',
+                        'price_extra' => (float) ($opt['precio_extra'] ?? 0),
+                    ];
+                }, $selected);
+
+                $resumen = implode(', ', array_map(
+                    fn ($o) => ($o['group_name'] ? "{$o['group_name']}: " : '') . $o['name'],
+                    $optionsAlias
+                ));
+
+                return [
+                    'id' => $item->id,
+                    'producto_id' => $item->producto_id,
+                    'nombre_snapshot' => $item->nombre_snapshot,
+                    'nombre' => $item->nombre_snapshot,
+                    'categoria_snapshot' => $item->categoria_snapshot,
+                    'cantidad' => $item->cantidad,
+                    'precio_base' => (float) $item->precio_base,
+                    'precio_opciones' => (float) $item->precio_opciones,
+                    'precio_unitario' => (float) $item->precio_unitario,
+                    'subtotal' => (float) $item->subtotal,
+                    'opciones_seleccionadas' => $selected,
+                    'options' => $optionsAlias,
+                    'opciones_resumen' => $resumen ?: null,
+                    'notas_item' => $item->notas_item,
+                    'notas' => $item->notas_item,
+                ];
+            })->values();
+        }, $this->items ?? []);
+
+        return [
+            'id' => $this->id,
+            'folio' => $this->folio,
+            'tipo_entrega' => $this->tipo_entrega,
+            'estado' => $this->estado,
+            'estado_label' => self::ESTADO_LABELS[$this->estado] ?? ucfirst((string) $this->estado),
+            'estado_pago' => $this->estado_pago,
+            'metodo_pago' => $this->metodo_pago,
+            'cliente_nombre' => $this->cliente_nombre,
+            'cliente_telefono' => $this->cliente_telefono,
+            'cliente_email' => $this->cliente_email,
+            'zona_id' => $this->zona_id,
+            'zona_nombre' => $this->zona_nombre,
+            'direccion_calle' => $this->direccion_calle,
+            'direccion_colonia' => $this->direccion_colonia,
+            'direccion_referencias' => $this->direccion_referencias,
+            'direccion_envio' => implode(', ', $addressParts),
+            'referencias_domicilio' => $this->direccion_referencias,
+            'subtotal' => (float) $this->subtotal,
+            'costo_envio' => (float) $this->costo_envio,
+            'descuento' => (float) $this->descuento,
+            'total' => (float) $this->total,
+            'pago_con' => $this->pago_con !== null ? (float) $this->pago_con : null,
+            'cambio' => $this->cambio !== null ? (float) $this->cambio : null,
+            'tiene_comprobante' => ! empty($this->comprobante_path),
+            'transferencia_referencia' => $this->transferencia_referencia,
+            'pago_validado_at' => $this->pago_validado_at?->toIso8601String(),
+            'tiempo_estimado_min' => $this->tiempo_estimado_min,
+            'puntos_ganados' => (int) $this->puntos_ganados,
+            'puntos_estimados' => (int) floor((float) $this->total / 10),
+            'puntos_acreditados_at' => $this->puntos_acreditados_at?->toIso8601String(),
+            'notas' => $this->notas,
+            'motivo_cancelacion' => $this->motivo_cancelacion,
+            'impreso_at' => $this->impreso_at?->toIso8601String(),
+            'impresiones_count' => (int) $this->impresiones_count,
+            'confirmado_at' => $this->confirmado_at?->toIso8601String(),
+            'en_preparacion_at' => $this->en_preparacion_at?->toIso8601String(),
+            'listo_at' => $this->listo_at?->toIso8601String(),
+            'en_camino_at' => $this->en_camino_at?->toIso8601String(),
+            'entregado_at' => $this->entregado_at?->toIso8601String(),
+            'cancelado_at' => $this->cancelado_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
+            'items' => $itemsPayload,
+            'status_logs' => $this->whenLoaded('statusLogs', function () {
+                return $this->statusLogs->map(function ($log) {
+                    return [
+                        'id' => $log->id,
+                        'from_status' => $log->from_status,
+                        'to_status' => $log->to_status,
+                        'comentario' => $log->comentario,
+                        'changed_by' => $log->changed_by,
+                        'created_at' => $log->created_at?->toIso8601String(),
+                    ];
+                })->values();
+            }),
+        ];
+    }
+}

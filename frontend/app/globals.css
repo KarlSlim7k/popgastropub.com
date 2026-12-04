@@ -41,7 +41,38 @@ body.public-menu-open .public-mobile-bottom-nav {
 }
 
 
-/* STITCH STYLES */
+@layer base {
+  #pop-thermal-print-root {
+    display: none !important;
+  }
+}
+
+@media print {
+  body > *:not(#pop-thermal-print-root) {
+    display: none !important;
+  }
+  #pop-thermal-print-root {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'Courier New', Courier, monospace !important;
+    line-height: 1.25 !important;
+    padding-bottom: 12mm !important;
+    margin: 0 !important;
+  }
+  #pop-thermal-print-root .pop-thermal-ticket.width-58mm {
+    width: 48mm !important;
+    font-size: 11px !important;
+  }
+  #pop-thermal-print-root .pop-thermal-ticket.width-80mm {
+    width: 72mm !important;
+    font-size: 12px !important;
+  }
+  @page {
+    size: 58mm auto;
+    margin: 0mm;
+  }
+}
 
 h1,
 h2,

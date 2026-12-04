@@ -23,6 +23,7 @@ const navItems = [
   { label: "Usuarios", href: "/admin/usuarios", icon: "group" },
   { label: "Ranking Staff", href: "/admin/meseros", icon: "star" },
   { label: "Ventas Bar Stars", href: "/admin/ventas-meseros", icon: "fact_check" },
+  { label: "Gestión Pedidos", href: "/admin/pedidos", icon: "point_of_sale" },
   {
     label: "Periodos Ranking",
     href: "/admin/ranking-periodos",

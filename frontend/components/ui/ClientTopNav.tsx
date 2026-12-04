@@ -87,6 +87,12 @@ export default function ClientTopNav() {
         >
           Referidos
         </Link>
+        <Link
+          href="/mis-pedidos"
+          className="text-xs font-black text-white hover:text-pop-gold uppercase tracking-widest transition-colors"
+        >
+          Mis Pedidos
+        </Link>
       </div>
 
       <div className="flex items-center gap-6" ref={menuRef}>
@@ -209,6 +215,15 @@ export default function ClientTopNav() {
                   group_add
                 </span>{" "}
                 Referidos
+              </Link>
+              <Link
+                href="/mis-pedidos"
+                className="flex items-center gap-3 px-5 py-2.5 text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <span className="material-symbols-outlined text-lg">
+                  local_shipping
+                </span>{" "}
+                Mis Pedidos
               </Link>
               <div className="border-t border-white/5 my-2" />
               <button

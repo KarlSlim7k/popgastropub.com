@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DrinkTypeController;
 use App\Http\Controllers\Admin\LoyaltyConfigController;
 use App\Http\Controllers\Admin\MailTestController;
+use App\Http\Controllers\Admin\MenuCategoriaController;
 use App\Http\Controllers\Admin\MesaController;
 use App\Http\Controllers\Admin\MeseroController;
 use App\Http\Controllers\Admin\PuntosController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\LoyaltyController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MeseroRatingController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PromocionController;
 use App\Http\Controllers\PublicImageController;
 use App\Http\Controllers\PushNotificationController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\Staff\StaffConfigController;
 use App\Http\Controllers\Staff\StaffDashboardController;
 use App\Http\Controllers\Staff\StaffMenuController;
 use App\Http\Controllers\Staff\StaffNotificationController;
+use App\Http\Controllers\Staff\StaffPedidoController;
 use App\Http\Controllers\Staff\StaffRankingController;
 use App\Http\Controllers\Staff\StaffReservaController;
 use App\Http\Controllers\Staff\TicketGeneratorController;
@@ -68,6 +71,12 @@ Route::get('/recompensas', [RecompensaController::class, 'index']);
 
 // Public reservation (works with or without auth - controller checks $request->user())
 Route::post('/reservas/public', [ReservaController::class, 'store'])->middleware('throttle:6,1');
+
+// Public online ordering (guest or authenticated via Sanctum)
+Route::get('/pedidos/catalogo', [PedidoController::class, 'catalogo']);
+Route::get('/pedidos/config', [PedidoController::class, 'config']);
+Route::post('/pedidos', [PedidoController::class, 'store'])->middleware('throttle:pedidos-create');
+Route::get('/pedidos/seguimiento/{folio}', [PedidoController::class, 'seguimiento'])->middleware('throttle:pedidos-track');
 
 // Public push key
 Route::get('/push/vapid-public-key', [PushNotificationController::class, 'vapidPublicKey']);
@@ -146,6 +155,9 @@ Route::middleware(['auth:sanctum', 'token.full'])->group(function () {
     Route::post('/reservas', [ReservaController::class, 'store']);
     Route::patch('/reservas/{id}/cancel', [ReservaController::class, 'cancel']);
 
+    // Mis Pedidos
+    Route::get('/mis-pedidos', [PedidoController::class, 'misPedidos']);
+
     // Recompensas
     Route::get('/recompensas/historial', [RecompensaController::class, 'history']);
     Route::post('/recompensas/{id}/canjear', [RecompensaController::class, 'redeem']);
@@ -185,7 +197,18 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:mesero,admin', 'throttle:
     Route::patch('/reservas/{id}/status', [StaffReservaController::class, 'updateStatus']);
     Route::get('/menu', [StaffMenuController::class, 'index']);
     Route::patch('/menu/{id}/disponibilidad', [StaffMenuController::class, 'toggleDisponibilidad']);
+    Route::patch('/menu/{id}/orden-en-linea', [StaffMenuController::class, 'toggleOrdenEnLinea']);
     Route::get('/mi-ranking', [StaffRankingController::class, 'miRanking']);
+
+    // Staff Pedidos (POS / Cocina / Reparto)
+    Route::get('/pedidos', [StaffPedidoController::class, 'index']);
+    Route::get('/pedidos/poll', [StaffPedidoController::class, 'poll']);
+    Route::patch('/pedidos/recepcion', [StaffPedidoController::class, 'toggleRecepcion']);
+    Route::get('/pedidos/{id}', [StaffPedidoController::class, 'show']);
+    Route::get('/pedidos/{id}/comprobante', [StaffPedidoController::class, 'comprobante']);
+    Route::patch('/pedidos/{id}/validar-pago', [StaffPedidoController::class, 'validarPago']);
+    Route::patch('/pedidos/{id}/status', [StaffPedidoController::class, 'updateStatus']);
+    Route::post('/pedidos/{id}/impreso', [StaffPedidoController::class, 'impreso']);
     Route::get('/configuracion', [StaffConfigController::class, 'index']);
     Route::put('/configuracion', [StaffConfigController::class, 'update']);
     Route::post('/tickets/validate', [TicketGeneratorController::class, 'validar']);
@@ -245,7 +268,9 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:admin', 'throttle:admin-a
     Route::get('/loyalty-config', [LoyaltyConfigController::class, 'index']);
     Route::put('/loyalty-config', [LoyaltyConfigController::class, 'update']);
 
-    // Menu CRUD
+    // Menu Categorías & Menu CRUD
+    Route::post('/menu-categorias/reorder', [MenuCategoriaController::class, 'reorder']);
+    Route::apiResource('menu-categorias', MenuCategoriaController::class);
     Route::apiResource('menu', App\Http\Controllers\Admin\MenuController::class);
 
     // Drink Types CRUD

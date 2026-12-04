@@ -18,5 +18,10 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="database" force="true"/>
+        <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
+        <env name="QR_SECRET" value="testing-qr-secret-key-minimum-64-characters-0123456789abcdefghij"/>
+        <env name="VAPID_PUBLIC_KEY" value="test-vapid-public"/>
+        <env name="VAPID_PRIVATE_KEY" value="test-vapid-private"/>
     </php>
 </phpunit>

@@ -30,6 +30,10 @@ class Producto extends Model
         'ranking_points',
         'imagen',
         'disponible',
+        'orden_en_linea',
+        'orden_categoria',
+        'grupos_opciones',
+        'tiempo_preparacion_min',
         'destacado',
         'stock',
         'status',
@@ -46,6 +50,10 @@ class Producto extends Model
         'precio_promo' => 'decimal:2',
         'rating' => 'decimal:1',
         'disponible' => 'boolean',
+        'orden_en_linea' => 'boolean',
+        'orden_categoria' => 'integer',
+        'grupos_opciones' => 'array',
+        'tiempo_preparacion_min' => 'integer',
         'destacado' => 'boolean',
         'tiene_promo' => 'boolean',
         'alergenos' => 'array',
@@ -55,5 +63,12 @@ class Producto extends Model
     public function scopeBeverages($query)
     {
         return $query->whereIn('categoria', self::BEVERAGE_CATEGORIES);
+    }
+
+    public function scopeOnlineOrderable($query)
+    {
+        return $query->where('disponible', true)
+                     ->where('orden_en_linea', true)
+                     ->where('categoria', '!=', 'JUEGOS');
     }
 }

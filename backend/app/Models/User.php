@@ -195,4 +195,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(Mesero::class);
     }
+
+    public function pedidos()
+    {
+        return $this->hasMany(Pedido::class);
+    }
 }

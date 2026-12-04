@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DrinkType;
+use App\Models\MenuCategoria;
 use App\Models\Producto;
+use App\Services\PedidoPricingService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class MenuController extends Controller
 {
@@ -15,18 +17,35 @@ class MenuController extends Controller
         return DrinkType::active()->pluck('slug')->implode(',');
     }
 
+    private function isBarStarsCategory(?string $categoryName): bool
+    {
+        if (! $categoryName) {
+            return false;
+        }
+        $cat = MenuCategoria::where('nombre', $categoryName)->first();
+        if ($cat) {
+            return (bool) $cat->es_bebida_bar_stars;
+        }
+
+        return in_array($categoryName, Producto::BEVERAGE_CATEGORIES, true);
+    }
+
     public function index(Request $request)
     {
         $perPage = min((int) $request->input('per_page', 50), 200);
-        $query = Producto::beverages()
-            ->orderBy('categoria')
+        $query = $request->input('scope') === 'all'
+            ? Producto::query()
+            : Producto::beverages();
+
+        $query->orderBy('categoria')
+            ->orderBy('orden_categoria')
             ->orderBy('nombre');
 
         if ($request->input('categoria')) {
             $query->where('categoria', $request->input('categoria'));
         }
         if ($request->input('search')) {
-            $query->where('nombre', 'like', '%'.$request->input('search').'%');
+            $query->where('nombre', 'like', '%' . $request->input('search') . '%');
         }
 
         if ($request->boolean('all')) {
@@ -48,15 +67,20 @@ class MenuController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'category' => ['required', 'string', 'max:100', Rule::in(Producto::BEVERAGE_CATEGORIES)],
-            'bar_type' => 'nullable|string|in:'.$validTypes,
+            'category' => 'required|string|max:100',
+            'bar_type' => $validTypes !== '' ? 'nullable|string|in:' . $validTypes : 'nullable|string|max:100',
             'ranking_points' => 'nullable|integer|min:0',
             'price' => 'required|numeric|min:0',
             'cost' => 'nullable|numeric|min:0',
-            'stock' => 'nullable|integer|min:0|max:100',
+            'stock' => 'nullable|integer|min:0|max:1000',
             'status' => 'nullable|string|in:available,low,out',
             'active' => 'nullable|boolean',
             'featured' => 'nullable|boolean',
+            'onlineOrderable' => 'nullable|boolean',
+            'categoryOrder' => 'nullable|integer|min:0',
+            'prepTimeMinutes' => 'nullable|integer|min:1|max:180',
+            'optionGroups' => 'nullable|array',
+            'grupos_opciones' => 'nullable|array',
             'image' => 'nullable|string|max:500',
             'allergens' => 'nullable|array',
             'allergens.*' => 'string|max:100',
@@ -64,14 +88,35 @@ class MenuController extends Controller
             'promoPrice' => 'nullable|required_if:hasPromo,true|numeric|min:0',
         ]);
 
-        $producto = Producto::create($this->fromFrontend($request));
+        $categoryName = trim((string) $request->input('category'));
+        if ($categoryName !== '') {
+            MenuCategoria::firstOrCreate(
+                ['nombre' => $categoryName],
+                [
+                    'slug' => Str::slug($categoryName) ?: ('cat-' . Str::random(6)),
+                    'emoji' => '🍽️',
+                    'orden' => (int) MenuCategoria::max('orden') + 1,
+                    'activa' => true,
+                    'visible_en_linea' => $categoryName !== 'JUEGOS',
+                    'es_bebida_bar_stars' => in_array($categoryName, Producto::BEVERAGE_CATEGORIES, true),
+                ]
+            );
+        }
+
+        $data = $this->fromFrontend($request);
+        if (! $this->isBarStarsCategory($data['categoria'] ?? $categoryName)) {
+            $data['bar_type'] = null;
+            $data['ranking_points'] = 0;
+        }
+
+        $producto = Producto::create($data);
 
         return response()->json($this->toFrontend($producto), 201);
     }
 
     public function show($id)
     {
-        return response()->json($this->toFrontend($this->findBeverageOrFail($id)));
+        return response()->json($this->toFrontend(Producto::findOrFail($id)));
     }
 
     public function update(Request $request, $id)
@@ -81,15 +126,20 @@ class MenuController extends Controller
         $request->validate([
             'name' => 'sometimes|string|max:255',
             'description' => 'nullable|string',
-            'category' => ['sometimes', 'string', 'max:100', Rule::in(Producto::BEVERAGE_CATEGORIES)],
-            'bar_type' => 'nullable|string|in:'.$validTypes,
+            'category' => 'sometimes|string|max:100',
+            'bar_type' => $validTypes !== '' ? 'nullable|string|in:' . $validTypes : 'nullable|string|max:100',
             'ranking_points' => 'nullable|integer|min:0',
             'price' => 'sometimes|numeric|min:0',
             'cost' => 'nullable|numeric|min:0',
-            'stock' => 'nullable|integer|min:0|max:100',
+            'stock' => 'nullable|integer|min:0|max:1000',
             'status' => 'nullable|string|in:available,low,out',
             'active' => 'nullable|boolean',
             'featured' => 'nullable|boolean',
+            'onlineOrderable' => 'nullable|boolean',
+            'categoryOrder' => 'nullable|integer|min:0',
+            'prepTimeMinutes' => 'nullable|integer|min:1|max:180',
+            'optionGroups' => 'nullable|array',
+            'grupos_opciones' => 'nullable|array',
             'image' => 'nullable|string|max:500',
             'allergens' => 'nullable|array',
             'allergens.*' => 'string|max:100',
@@ -97,21 +147,31 @@ class MenuController extends Controller
             'promoPrice' => 'nullable|required_if:hasPromo,true|numeric|min:0',
         ]);
 
-        $producto = $this->findBeverageOrFail($id);
-        $producto->update($this->fromFrontend($request));
+        $producto = Producto::findOrFail($id);
+        $data = $this->fromFrontend($request);
+
+        $targetCategory = $data['categoria'] ?? $producto->categoria;
+        if (! $this->isBarStarsCategory($targetCategory)) {
+            $data['bar_type'] = null;
+            $data['ranking_points'] = 0;
+        }
+
+        $producto->update($data);
 
         return response()->json($this->toFrontend($producto->fresh()));
     }
 
     public function destroy($id)
     {
-        $this->findBeverageOrFail($id)->delete();
+        Producto::findOrFail($id)->delete();
 
         return response()->json(['message' => 'Producto eliminado']);
     }
 
     private function toFrontend(Producto $p): array
     {
+        $groups = PedidoPricingService::normalizeOptionGroups($p->grupos_opciones ?? []);
+
         return [
             'id' => $p->id,
             'name' => $p->nombre,
@@ -125,6 +185,11 @@ class MenuController extends Controller
             'status' => $p->status,
             'active' => $p->disponible,
             'featured' => $p->destacado,
+            'onlineOrderable' => (bool) ($p->orden_en_linea ?? true),
+            'categoryOrder' => (int) ($p->orden_categoria ?? 0),
+            'prepTimeMinutes' => $p->tiempo_preparacion_min,
+            'optionGroups' => $groups,
+            'grupos_opciones' => $groups,
             'image' => $p->imagen ?? '',
             'orders' => $p->pedidos_count,
             'rating' => (float) $p->rating,
@@ -132,11 +197,6 @@ class MenuController extends Controller
             'promoPrice' => $p->precio_promo ? (float) $p->precio_promo : null,
             'allergens' => $p->alergenos ?? [],
         ];
-    }
-
-    private function findBeverageOrFail($id): Producto
-    {
-        return Producto::beverages()->findOrFail($id);
     }
 
     private function fromFrontend(Request $request): array
@@ -150,7 +210,7 @@ class MenuController extends Controller
             $map['descripcion'] = $request->input('description');
         }
         if ($request->has('category')) {
-            $map['categoria'] = $request->input('category');
+            $map['categoria'] = trim((string) $request->input('category'));
         }
         if ($request->has('bar_type')) {
             $map['bar_type'] = $request->input('bar_type');
@@ -175,6 +235,19 @@ class MenuController extends Controller
         }
         if ($request->has('featured')) {
             $map['destacado'] = $request->input('featured');
+        }
+        if ($request->has('onlineOrderable')) {
+            $map['orden_en_linea'] = $request->boolean('onlineOrderable');
+        }
+        if ($request->has('categoryOrder')) {
+            $map['orden_categoria'] = (int) $request->input('categoryOrder', 0);
+        }
+        if ($request->has('prepTimeMinutes')) {
+            $map['tiempo_preparacion_min'] = $request->input('prepTimeMinutes');
+        }
+        if ($request->has('optionGroups') || $request->has('grupos_opciones')) {
+            $rawGroups = $request->input('optionGroups', $request->input('grupos_opciones', []));
+            $map['grupos_opciones'] = PedidoPricingService::normalizeOptionGroups($rawGroups);
         }
         if ($request->has('image')) {
             $map['imagen'] = $request->input('image');

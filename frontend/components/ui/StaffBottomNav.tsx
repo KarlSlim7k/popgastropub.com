@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 const bottomNavItems = [
   { label: "Dashboard", href: "/staff/dashboard", icon: "dashboard" },
   { label: "Ventas", href: "/staff/ventas", icon: "local_bar" },
+  { label: "Pedidos", href: "/staff/pedidos", icon: "point_of_sale" },
   { label: "Ranking", href: "/staff/ranking", icon: "military_tech" },
   { label: "Reservas", href: "/staff/reservaciones", icon: "calendar_month" },
-  { label: "Perfil", href: "/staff/perfil", icon: "person" },
 ];
 
 export default function StaffBottomNav() {

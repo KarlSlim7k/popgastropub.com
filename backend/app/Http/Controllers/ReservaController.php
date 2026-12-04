@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Reserva;
 use App\Services\ReservaMailService;
+use App\Services\RestaurantScheduleService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -36,18 +37,12 @@ class ReservaController extends Controller
             return response()->json(['message' => 'El correo electrónico es obligatorio.'], 422);
         }
 
-        $date = Carbon::parse($validated['fecha']);
-        if ($date->dayOfWeek === Carbon::TUESDAY) {
-            return response()->json(['message' => 'El restaurante está cerrado los martes.'], 422);
-        }
+        $dateStr = $validated['fecha'] . ' ' . $validated['hora'];
+        $dateTime = Carbon::parse($dateStr, 'America/Mexico_City');
 
-        $hora = $validated['hora'];
-        $dayOfWeek = $date->dayOfWeek;
-        $closeTime = in_array($dayOfWeek, [Carbon::FRIDAY, Carbon::SATURDAY]) ? '22:00' : '21:30';
-        if ($dayOfWeek === Carbon::SUNDAY) $closeTime = '21:00';
-
-        if ($hora < '14:00' || $hora > $closeTime) {
-            return response()->json(['message' => "Horario no disponible. Operamos de 14:00 a {$closeTime}."], 422);
+        $scheduleError = RestaurantScheduleService::validateForDateTime($dateTime);
+        if ($scheduleError) {
+            return response()->json(['message' => $scheduleError], 422);
         }
 
         $validated['estado'] = 'pendiente';
