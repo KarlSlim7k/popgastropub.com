@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
-import { fetchWithCsrf, API_URL, APIError } from "@/lib/api";
+import { fetchAPI, fetchWithCsrf, API_URL, APIError } from "@/lib/api";
 import { OrderConfig, CartItem } from "./order-types";
 import { getCartItems, clearCart, saveActiveOrder } from "./cart-storage";
 
@@ -40,6 +40,25 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [estadoActual, setEstadoActual] = useState<OrderConfig | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // El `config` del menú puede llevar horas cargado: se vuelve a consultar el horario.
+  const actualizarEstado = useCallback(() => {
+    fetchAPI<OrderConfig>("/pedidos/config")
+      .then(setEstadoActual)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMsg(null);
+    actualizarEstado();
+  }, [isOpen, actualizarEstado]);
+
+  useEffect(() => {
+    errorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [errorMsg]);
 
   useEffect(() => {
     if (isOpen) {
@@ -63,6 +82,11 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
   const selectedZone = activeZones.find((z) => String(z.id) === String(zonaId));
   const costoEnvio = tipoEntrega === "domicilio" && selectedZone ? Number(selectedZone.costo_envio || 0) : 0;
   const total = subtotal + costoEnvio;
+
+  const estadoPedidos = estadoActual ?? config;
+  const pedidosCerrados = estadoPedidos?.disponible_para_pedir === false;
+  const mensajeCerrado =
+    estadoPedidos?.mensaje_estado || "El restaurante no está recibiendo pedidos en este momento.";
 
   const pointsEstimated = Math.floor(total * (config?.points_per_peso || 0.1));
 
@@ -200,6 +224,7 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
       onClose();
       router.push(`/pedido/${folio}?t=${encodeURIComponent(trackingToken)}`);
     } catch (err: any) {
+      if (err.status === 422) actualizarEstado();
       setErrorMsg(err.getAllMessages ? err.getAllMessages() : err.message || "Error al procesar el pedido");
     } finally {
       setLoading(false);
@@ -209,8 +234,10 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
   const cambioEfectivo = pagoCon && Number(pagoCon) >= total ? Number(pagoCon) - total : 0;
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-2xl w-full my-8 p-6 md:p-8 space-y-6 relative shadow-2xl">
+    // z-[90] queda sobre la barra de navegación; `my-auto` centra sin recortar la parte
+    // de arriba cuando el formulario es más alto que la pantalla.
+    <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex items-start justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-[#1C1C1C] border border-white/10 rounded-3xl max-w-2xl w-full my-auto p-6 md:p-8 space-y-6 relative shadow-2xl">
         <button
           type="button"
           onClick={onClose}
@@ -228,9 +255,15 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
           </p>
         </div>
 
-        {errorMsg && (
-          <div className="bg-red-500/10 border border-red-500/30 p-4 rounded-2xl text-red-400 text-xs font-bold">
-            {errorMsg}
+        {pedidosCerrados && (
+          <div className="bg-[#D96725]/15 border border-[#D96725]/50 p-4 rounded-2xl flex items-start gap-3">
+            <span className="material-symbols-outlined text-xl text-[#F2C777]">schedule</span>
+            <div className="text-xs space-y-1">
+              <p className="font-black uppercase text-[#F2C777]">{mensajeCerrado}</p>
+              <p className="text-white/70">
+                Por ahora no podemos recibir tu pedido. Tu carrito se queda guardado.
+              </p>
+            </div>
           </div>
         )}
 
@@ -571,13 +604,34 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
             )}
           </div>
 
+          {errorMsg && !(pedidosCerrados && errorMsg === mensajeCerrado) && (
+            <div
+              ref={errorRef}
+              role="alert"
+              className="bg-red-500/10 border border-red-500/30 p-4 rounded-2xl text-red-400 text-xs font-bold"
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          {pedidosCerrados && (
+            <p role="status" className="text-center text-xs font-bold text-[#F2C777]">
+              {mensajeCerrado}
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={loading || (tipoEntrega === "domicilio" && !isMinimoValid)}
+            disabled={loading || pedidosCerrados || (tipoEntrega === "domicilio" && !isMinimoValid)}
             className="w-full bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] disabled:opacity-50 text-white font-black uppercase tracking-widest text-xs py-4 rounded-2xl transition-all shadow-[0_4px_25px_rgba(217,103,37,0.4)] flex items-center justify-center gap-2"
           >
             {loading ? (
               <span>Procesando Pedido...</span>
+            ) : pedidosCerrados ? (
+              <>
+                <span>Pedidos cerrados</span>
+                <span className="material-symbols-outlined text-base">schedule</span>
+              </>
             ) : (
               <>
                 <span>Confirmar y Enviar Pedido</span>
