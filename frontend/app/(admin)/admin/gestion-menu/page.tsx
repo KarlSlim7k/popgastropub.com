@@ -297,7 +297,14 @@ export default function AdminGestionMenuPage() {
     const session = getAuthSession();
     if (!session) return;
     try {
-      const body = JSON.stringify(catForm);
+      // Solo los campos editados: la categoría cargada trae también los alias en
+      // español (nombre, visible_en_linea...) y la API les daría prioridad.
+      const body = JSON.stringify({
+        name: catForm.name,
+        emoji: catForm.emoji,
+        visible_online: catForm.visible_online !== false,
+        is_bar_stars: Boolean(catForm.is_bar_stars),
+      });
       if (editingCat) {
         await fetchWithAuth(`/admin/menu-categorias/${editingCat.id}`, session.token, { method: "PUT", body });
         toast.success("Categoría actualizada");
