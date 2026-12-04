@@ -7,6 +7,7 @@ import { fetchAPI } from "@/lib/api";
 import { OrderConfig, Category, Product, CartItem, ActiveOrderRecord, SelectedOption } from "./order-types";
 import { getCartItems, saveCartItems, getActiveOrders } from "./cart-storage";
 import ProductCustomizeModal from "./ProductCustomizeModal";
+import { hasPriceFromOptions, startingPrice } from "./pricing";
 import OrderCartDrawer from "./OrderCartDrawer";
 import CheckoutModal from "./CheckoutModal";
 
@@ -90,12 +91,6 @@ export default function MenuOrderClient() {
   }, [cartItems]);
 
   const handleAddToCart = (product: Product, quantity = 1, options: SelectedOption[] = [], notas = "") => {
-    if (product.grupos_opciones && product.grupos_opciones.length > 0 && options.length === 0) {
-      setSelectedProduct(product);
-      setIsCustomizeOpen(true);
-      return;
-    }
-
     // Calculate item unit price including options
     let unitPrice = product.precio_efectivo;
     options.forEach((opt: any) => {
@@ -327,7 +322,16 @@ export default function MenuOrderClient() {
 
                   <div className="flex items-center justify-between pt-4 border-t border-white/5">
                     <div>
-                      {product.tiene_promo && product.precio_promo ? (
+                      {hasPriceFromOptions(product) ? (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">
+                            Desde
+                          </span>
+                          <span className="text-lg font-black text-[#F2C777]">
+                            ${startingPrice(product).toFixed(2)}
+                          </span>
+                        </div>
+                      ) : product.tiene_promo && product.precio_promo ? (
                         <div className="flex items-center gap-2">
                           <span className="text-lg font-black text-[#F2C777]">
                             ${product.precio_promo.toFixed(2)}

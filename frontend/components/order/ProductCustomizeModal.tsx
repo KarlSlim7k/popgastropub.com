@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Product, SelectedOption } from "./order-types";
+import { definesPrice, groupMinimum } from "./pricing";
 
 interface Props {
   product: Product;
@@ -54,6 +55,13 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
     }
   };
 
+  // Falta elegir el ingrediente o paquete que define el precio.
+  const priceIsPending = (product.grupos_opciones ?? []).some(
+    (grupo) =>
+      definesPrice(product, grupo) &&
+      (selectedOptions[String(grupo.id)]?.length ?? 0) < Math.max(1, grupo.min_selecciones || 1)
+  );
+
   const calculateTotalPrice = () => {
     let base =
       product.tiene_promo && product.precio_promo !== null && product.precio_promo !== undefined
@@ -63,11 +71,14 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
     if (product.grupos_opciones) {
       product.grupos_opciones.forEach((grupo) => {
         const chosen = selectedOptions[String(grupo.id)] || [];
+        let groupTotal = 0;
         grupo.opciones.forEach((opt) => {
           if (chosen.includes(String(opt.id))) {
-            base += opt.precio_extra || 0;
+            groupTotal += opt.precio_extra || 0;
           }
         });
+        // Mientras no se elija, se parte del precio mínimo para que los extras sumen sobre él.
+        base += definesPrice(product, grupo) ? Math.max(groupTotal, groupMinimum(grupo)) : groupTotal;
       });
     }
     return base * quantity;
@@ -166,6 +177,7 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
                     <p className="text-[10px] text-white/50">
                       {grupo.requerido ? "Obligatorio" : "Opcional"} •{" "}
                       {grupo.multiple ? `Selección múltiple (máx. ${grupo.max_selecciones || 10})` : "Selecciona una"}
+                      {definesPrice(product, grupo) && " • Define el precio"}
                     </p>
                   </div>
                   {grupo.requerido && (
@@ -194,7 +206,7 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
                         <span className="text-xs font-bold">{opt.nombre}</span>
                         {opt.precio_extra > 0 && (
                           <span className="text-xs font-black text-[#F2C777]">
-                            +${opt.precio_extra.toFixed(2)}
+                            {definesPrice(product, grupo) ? "" : "+"}${opt.precio_extra.toFixed(2)}
                           </span>
                         )}
                       </button>
@@ -244,7 +256,9 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
             className="flex-grow bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] text-white font-black uppercase tracking-widest text-xs py-4 rounded-2xl transition-all shadow-[0_4px_25px_rgba(217,103,37,0.4)] flex items-center justify-center gap-2"
           >
             <span>Agregar al Carrito</span>
-            <span className="text-sm font-black">${calculateTotalPrice().toFixed(2)}</span>
+            <span className="text-sm font-black">
+              {priceIsPending && "Desde "}${calculateTotalPrice().toFixed(2)}
+            </span>
           </button>
         </div>
       </div>
