@@ -61,11 +61,19 @@ export default function MenuOrderClient() {
     };
   }, []);
 
+  const normalizeCategoryKey = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\.+$/, "")
+      .trim()
+      .toLowerCase();
+
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchCat =
         selectedCategory === "todos" ||
-        p.categoria.toLowerCase() === selectedCategory.toLowerCase();
+        normalizeCategoryKey(p.categoria) === normalizeCategoryKey(selectedCategory);
       const matchQuery =
         p.nombre.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (p.descripcion && p.descripcion.toLowerCase().includes(searchQuery.toLowerCase()));

@@ -41,16 +41,21 @@ return new class extends Migration
             ['nombre' => 'MENÚ DEL BAR', 'slug' => 'menu-del-bar', 'emoji' => '🍷', 'orden' => 15, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => true],
             ['nombre' => 'CHAROLAS', 'slug' => 'charolas', 'emoji' => '🍱', 'orden' => 16, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => false],
             ['nombre' => 'JUEGOS', 'slug' => 'juegos', 'emoji' => '🎮', 'orden' => 17, 'activa' => true, 'visible_en_linea' => false, 'es_bebida_bar_stars' => false],
-            ['nombre' => 'Bebidas', 'slug' => 'bebidas-alt', 'emoji' => '🧃', 'orden' => 18, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => true],
-            ['nombre' => 'Mixología', 'slug' => 'mixologia-alt', 'emoji' => '🍸', 'orden' => 19, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => true],
-            ['nombre' => 'Coctelería', 'slug' => 'cocteleria', 'emoji' => '🥂', 'orden' => 20, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => true],
+            ['nombre' => 'Coctelería', 'slug' => 'cocteleria', 'emoji' => '🥂', 'orden' => 18, 'activa' => true, 'visible_en_linea' => true, 'es_bebida_bar_stars' => true],
         ];
 
+        \App\Models\MenuCategoria::whereIn('slug', ['bebidas-alt', 'mixologia-alt'])->delete();
+
         foreach ($categorias as $cat) {
-            \App\Models\MenuCategoria::updateOrCreate(
-                ['slug' => $cat['slug']],
-                $cat
-            );
+            $existing = \App\Models\MenuCategoria::where('slug', $cat['slug'])
+                ->orWhere('nombre', $cat['nombre'])
+                ->first();
+
+            if ($existing) {
+                $existing->update($cat);
+            } else {
+                \App\Models\MenuCategoria::create($cat);
+            }
         }
     }
 
