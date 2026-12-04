@@ -12,8 +12,12 @@ export const auth0 = new Auth0Client({
     callback: '/auth0/callback',
   },
   async onCallback(error, ctx) {
+    // Sin `state` o sin cookie de transacción (login caducado, callback
+    // recargado) el SDK entrega `ctx` vacío: hace falta el respaldo.
+    const appBaseUrl = ctx.appBaseUrl ?? process.env.APP_BASE_URL;
+
     if (error) {
-      const url = new URL('/login', ctx.appBaseUrl);
+      const url = new URL('/login', appBaseUrl);
       url.searchParams.set('auth0_error', error.code ?? 'auth0_error');
       return NextResponse.redirect(url);
     }
@@ -21,6 +25,6 @@ export const auth0 = new Auth0Client({
     // El puente hacia Laravel vive en /auth0/finish: ahí se lee el ID token
     // (server-side, vía /api/auth0/id-token) y se envía a la API para crear
     // la sesión Sanctum. El SDK ya dejó su propia sesión (cookie cifrada) lista.
-    return NextResponse.redirect(new URL('/auth0/finish', ctx.appBaseUrl));
+    return NextResponse.redirect(new URL('/auth0/finish', appBaseUrl));
   },
 });
