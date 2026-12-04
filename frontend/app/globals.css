@@ -107,13 +107,20 @@ body.public-menu-open .public-mobile-bottom-nav {
 }
 
 
-@layer base {
+/* Solo en pantalla: un !important dentro de @layer le gana al !important de
+   impresión y la hoja sale en blanco. */
+@media screen {
   #pop-thermal-print-root {
-    display: none !important;
+    display: none;
   }
 }
 
 @media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
   body > *:not(#pop-thermal-print-root) {
     display: none !important;
   }
@@ -125,6 +132,9 @@ body.public-menu-open .public-mobile-bottom-nav {
     line-height: 1.25 !important;
     padding-bottom: 12mm !important;
     margin: 0 !important;
+    /* Conserva la franja negra "A DOMICILIO / PARA RECOGER" */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   #pop-thermal-print-root .pop-thermal-ticket.width-58mm {
     width: 48mm !important;
