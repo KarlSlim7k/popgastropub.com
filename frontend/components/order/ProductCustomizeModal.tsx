@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { Product, SelectedOption } from "./order-types";
 import { definesPrice, groupMinimum } from "./pricing";
+import { productImageSrc } from "./images";
 
 interface Props {
   product: Product;
@@ -118,11 +119,7 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
     onClose();
   };
 
-  const getProductImage = (img?: string | null) => {
-    if (!img) return "/images/sushi_1.webp";
-    if (img.startsWith("http") || img.startsWith("/")) return img;
-    return `/storage/${img}`;
-  };
+  const imageSrc = productImageSrc(product.imagen);
 
   return (
     <div className="modal-root modal-pad fixed inset-0 bg-black/80 backdrop-blur-md z-[90] flex items-center justify-center animate-in fade-in duration-200">
@@ -135,16 +132,20 @@ export default function ProductCustomizeModal({ product, isOpen, onClose, onAdd 
           <span className="material-symbols-outlined">close</span>
         </button>
 
-        <div className="relative h-32 min-h-16 shrink desk:h-48 w-full bg-black/40">
-          <Image
-            src={getProductImage(product.imagen)}
-            alt={product.nombre}
-            fill
-            className="object-cover"
-            sizes="600px"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1C] via-[#1C1C1C]/40 to-transparent" />
-          <div className="absolute bottom-4 left-6 right-6">
+        <div
+          className={
+            imageSrc
+              ? "relative h-32 min-h-16 shrink desk:h-48 w-full bg-black/40"
+              : "shrink-0 pl-4 desk:pl-6 pr-16 desk:pr-20 pt-4 desk:pt-6"
+          }
+        >
+          {imageSrc && (
+            <>
+              <Image src={imageSrc} alt={product.nombre} fill className="object-cover" sizes="600px" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1C] via-[#1C1C1C]/40 to-transparent" />
+            </>
+          )}
+          <div className={imageSrc ? "absolute bottom-4 left-6 right-6" : "min-h-10"}>
             <span className="text-[10px] font-black uppercase tracking-widest text-[#F2C777]">
               {product.categoria}
             </span>

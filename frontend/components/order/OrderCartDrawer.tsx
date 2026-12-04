@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { CartItem } from "./order-types";
 import { getCartItems, saveCartItems, clearCart } from "./cart-storage";
+import { productImageSrc } from "./images";
 
 interface Props {
   isOpen: boolean;
@@ -45,12 +46,6 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
 
   const subtotal = items.reduce((sum, item) => sum + item.precio_unitario * item.cantidad, 0);
 
-  const getProductImage = (img?: string | null) => {
-    if (!img) return "/images/sushi_1.webp";
-    if (img.startsWith("http") || img.startsWith("/")) return img;
-    return `/storage/${img}`;
-  };
-
   return (
     <div className="modal-root fixed inset-0 bg-black/80 backdrop-blur-sm z-[90] flex justify-end pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-in fade-in duration-200">
       <div className="bg-[#1C1C1C] border-l border-white/10 w-full max-w-md h-full flex flex-col justify-between shadow-2xl relative animate-in slide-in-from-right duration-300">
@@ -85,20 +80,18 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
               </button>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((item) => {
+              const imageSrc = productImageSrc(item.imagen);
+              return (
               <div
                 key={item.cart_item_id}
                 className="bg-white/5 border border-white/5 p-4 rounded-2xl flex gap-4 items-center"
               >
-                <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-black/40 flex-shrink-0">
-                  <Image
-                    src={getProductImage(item.imagen)}
-                    alt={item.nombre}
-                    fill
-                    className="object-cover"
-                    sizes="64px"
-                  />
-                </div>
+                {imageSrc && (
+                  <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-black/40 flex-shrink-0">
+                    <Image src={imageSrc} alt={item.nombre} fill className="object-cover" sizes="64px" />
+                  </div>
+                )}
 
                 <div className="flex-grow min-w-0">
                   <h3 className="text-sm font-black text-white truncate">{item.nombre}</h3>
@@ -139,7 +132,8 @@ export default function OrderCartDrawer({ isOpen, onClose, onCheckout }: Props) 
                   </div>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 

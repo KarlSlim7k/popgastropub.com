@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { fetchAPI } from "@/lib/api";
@@ -10,6 +10,8 @@ import ProductCustomizeModal from "./ProductCustomizeModal";
 import { hasPriceFromOptions, startingPrice } from "./pricing";
 import OrderCartDrawer from "./OrderCartDrawer";
 import CheckoutModal from "./CheckoutModal";
+import { productImageSrc } from "./images";
+import CategoryScroller from "./CategoryScroller";
 import { Icon } from "@/components/ui/Icon";
 import { categoryIcon } from "@/lib/category-icons";
 
@@ -84,6 +86,153 @@ export default function MenuOrderClient() {
     });
   }, [products, selectedCategory, searchQuery]);
 
+  // En móvil la lista de "Todos" se separa con un encabezado por categoría.
+  const productGroups = useMemo(() => {
+    if (selectedCategory !== "todos") {
+      return [{ key: selectedCategory, title: selectedCategory, items: filteredProducts }];
+    }
+    const groups = new Map<string, { key: string; title: string; items: Product[] }>();
+    categories.forEach((cat) => {
+      const key = normalizeCategoryKey(cat.nombre);
+      groups.set(key, { key, title: cat.nombre, items: [] });
+    });
+    filteredProducts.forEach((p) => {
+      const key = normalizeCategoryKey(p.categoria);
+      const group = groups.get(key) ?? { key, title: p.categoria, items: [] };
+      group.items.push(p);
+      groups.set(key, group);
+    });
+    return Array.from(groups.values()).filter((g) => g.items.length > 0);
+  }, [categories, filteredProducts, selectedCategory]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const selectCategory = (name: string, tab: HTMLElement) => {
+    setSelectedCategory(name);
+    tab.scrollIntoView({ inline: "center", block: "nearest" });
+    // Si la barra fija ya tapaba el inicio de la lista, volver a su comienzo.
+    const list = listRef.current;
+    if (list && list.getBoundingClientRect().top < 128) {
+      list.scrollIntoView({ block: "start" });
+    }
+  };
+
+  const handleSelectProduct = (product: Product) => {
+    if (product.grupos_opciones && product.grupos_opciones.length > 0) {
+      setSelectedProduct(product);
+      setIsCustomizeOpen(true);
+    } else {
+      handleAddToCart(product);
+    }
+  };
+
+  const renderPrice = (product: Product) =>
+    hasPriceFromOptions(product) ? (
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">Desde</span>
+        <span className="text-base md:text-lg font-black text-[#F2C777]">
+          ${startingPrice(product).toFixed(2)}
+        </span>
+      </div>
+    ) : product.tiene_promo && product.precio_promo ? (
+      <div className="flex items-center gap-2">
+        <span className="text-base md:text-lg font-black text-[#F2C777]">
+          ${product.precio_promo.toFixed(2)}
+        </span>
+        <span className="text-xs text-white/40 line-through">${product.precio.toFixed(2)}</span>
+      </div>
+    ) : (
+      <span className="text-base md:text-lg font-black text-[#F2C777]">
+        ${product.precio_efectivo.toFixed(2)}
+      </span>
+    );
+
+  // Fila compacta en móvil; tarjeta desde md. La imagen solo aparece si el producto tiene foto.
+  const renderProduct = (product: Product) => {
+    const imageSrc = productImageSrc(product.imagen);
+    return (
+      <div
+        key={product.id}
+        className="relative bg-[#1C1C1C] border border-white/10 rounded-2xl md:rounded-3xl overflow-hidden hover:border-[#F2C777]/30 transition-all duration-300 flex items-center md:items-stretch md:flex-col group"
+      >
+        {imageSrc && (
+          <div className="relative overflow-hidden bg-black/40 shrink-0 w-[72px] h-[72px] ml-3 rounded-xl md:ml-0 md:rounded-none md:w-full md:h-56">
+            <Image
+              src={imageSrc}
+              alt={product.nombre}
+              fill
+              className="object-cover group-hover:scale-105 transition-transform duration-500"
+              sizes="(max-width: 767px) 72px, 33vw"
+            />
+            {product.tiene_promo && (
+              <span className="hidden md:block absolute top-4 left-4 bg-[#D96725] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
+                Promo Especial
+              </span>
+            )}
+            {product.destacado && (
+              <span className="hidden md:block absolute top-4 right-4 bg-[#F2C777] text-[#0D0D0D] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
+                Destacado <Icon name="star" filled />
+              </span>
+            )}
+          </div>
+        )}
+
+        <div className="min-w-0 flex-grow p-3 md:p-6 flex items-center md:items-stretch md:flex-col justify-between gap-3 md:gap-4">
+          <div className="min-w-0 space-y-0.5 md:space-y-2">
+            <span className="hidden md:inline text-[10px] font-bold uppercase tracking-widest text-[#F2C777]">
+              {product.categoria}
+            </span>
+            <h3 className="text-sm md:text-xl font-black text-white tracking-tight leading-snug">
+              {product.nombre}
+              {product.destacado && (
+                <span className={`ml-1.5 text-[#F2C777] ${imageSrc ? "md:hidden" : ""}`} title="Destacado">
+                  <Icon name="star" filled />
+                </span>
+              )}
+              {product.tiene_promo && (
+                <span className={`ml-1.5 inline-block align-middle bg-[#D96725] text-white text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full ${imageSrc ? "md:hidden" : ""}`}>
+                  Promo
+                </span>
+              )}
+            </h3>
+            {product.descripcion && (
+              <p className="text-white/60 text-xs line-clamp-1 md:line-clamp-2 leading-relaxed">
+                {product.descripcion}
+              </p>
+            )}
+            <div className="md:hidden">{renderPrice(product)}</div>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="md:hidden shrink-0 w-9 h-9 rounded-xl bg-[#D96725] text-white flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined text-lg">add</span>
+          </span>
+
+          <div className="hidden md:flex items-center justify-between pt-4 border-t border-white/5">
+            <div>{renderPrice(product)}</div>
+            <button
+              onClick={() => handleSelectProduct(product)}
+              className="bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] text-white font-black uppercase tracking-widest text-xs px-5 py-3 rounded-xl transition-all shadow-[0_4px_20px_rgba(217,103,37,0.3)] hover:scale-105 flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-sm">add</span>
+              Agregar
+            </button>
+          </div>
+        </div>
+
+        {/* En móvil toda la fila agrega el producto */}
+        <button
+          type="button"
+          onClick={() => handleSelectProduct(product)}
+          aria-label={`Agregar ${product.nombre}`}
+          className="md:hidden absolute inset-0 rounded-2xl active:bg-white/5"
+        />
+      </div>
+    );
+  };
+
   const totalCartCount = useMemo(() => {
     return cartItems.reduce((sum, item) => sum + item.cantidad, 0);
   }, [cartItems]);
@@ -126,29 +275,28 @@ export default function MenuOrderClient() {
     setIsCartOpen(true);
   };
 
-  const getProductImage = (img?: string | null) => {
-    if (!img) return "/images/sushi_1.webp";
-    if (img.startsWith("http") || img.startsWith("/")) return img;
-    return `/storage/${img}`;
-  };
-
   return (
-    <div className="min-h-screen bg-[#0D0D0D] text-white pt-24 pb-32">
+    <div className="min-h-screen bg-[#0D0D0D] text-white pt-20 md:pt-24 pb-32">
       {/* Operating Status & Active Orders Banner */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 mb-8 space-y-4">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 mb-4 md:mb-8 space-y-2 md:space-y-4">
         {config && (
-          <div className={`p-4 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-4 ${
+          <div className={`p-3 md:p-4 rounded-2xl border flex items-center justify-between gap-3 md:gap-4 ${
             config.abierto_ahora && config.recepcion_activa
               ? "bg-green-500/10 border-green-500/30 text-green-400"
               : "bg-red-500/10 border-red-500/30 text-red-400"
           }`}>
-            <div className="flex items-center gap-3">
-              <span className={`w-3 h-3 rounded-full animate-pulse ${config.abierto_ahora && config.recepcion_activa ? "bg-green-500" : "bg-red-500"}`} />
+            <div className="flex items-center gap-3 min-w-0">
+              <span className={`shrink-0 w-3 h-3 rounded-full animate-pulse ${config.abierto_ahora && config.recepcion_activa ? "bg-green-500" : "bg-red-500"}`} />
               <div>
                 <p className="font-black uppercase tracking-wider text-xs md:text-sm">
-                  {config.abierto_ahora && config.recepcion_activa ? "Restaurante Abierto — Recibiendo Pedidos" : "Restaurante Cerrado / Pausado temporalmente"}
+                  <span className="md:hidden">
+                    {config.abierto_ahora && config.recepcion_activa ? "Abierto" : "Cerrado / Pausado"}
+                  </span>
+                  <span className="hidden md:inline">
+                    {config.abierto_ahora && config.recepcion_activa ? "Restaurante Abierto — Recibiendo Pedidos" : "Restaurante Cerrado / Pausado temporalmente"}
+                  </span>
                 </p>
-                <p className="text-xs text-white/70 font-medium">
+                <p className="text-[11px] md:text-xs text-white/70 font-medium">
                   {config.mensaje_estado ||
                     (typeof config.horario_hoy === "string"
                       ? `Horario hoy: ${config.horario_hoy}`
@@ -158,13 +306,14 @@ export default function MenuOrderClient() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 onClick={() => setIsZonesModalOpen(true)}
-                className="text-xs font-black uppercase tracking-wider bg-white/10 hover:bg-white/25 px-4 py-2 rounded-xl transition-colors text-white flex items-center gap-2"
+                className="text-xs font-black uppercase tracking-wider bg-white/10 hover:bg-white/25 px-3 md:px-4 py-2 rounded-xl transition-colors text-white flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-base">local_shipping</span>
-                Zonas y Horarios
+                <span className="md:hidden">Zonas</span>
+                <span className="hidden md:inline">Zonas y Horarios</span>
               </button>
             </div>
           </div>
@@ -172,7 +321,7 @@ export default function MenuOrderClient() {
 
         {/* Active Orders Quick Access */}
         {activeOrders.length > 0 && (
-          <div className="bg-[#1C1C1C] border border-[#F2C777]/20 p-4 rounded-2xl flex items-center justify-between gap-4 overflow-x-auto">
+          <div className="bg-[#1C1C1C] border border-[#F2C777]/20 p-3 md:p-4 rounded-2xl flex items-center justify-between gap-4 overflow-x-auto">
             <div className="flex items-center gap-3 flex-shrink-0">
               <span className="material-symbols-outlined text-[#F2C777]">local_shipping</span>
               <span className="text-xs font-black uppercase tracking-wider text-[#F2C777]">Pedidos Activos:</span>
@@ -194,10 +343,11 @@ export default function MenuOrderClient() {
 
         {/* FoodBooking Secondary Banner */}
         {config?.foodbooking?.mostrar && (
-          <div className="bg-[#1C1C1C]/60 border border-white/5 p-4 rounded-2xl flex items-center justify-between gap-4 text-xs">
+          <div className="bg-[#1C1C1C]/60 border border-white/5 px-3 py-2 md:p-4 rounded-2xl flex items-center justify-between gap-3 md:gap-4 text-xs">
             <div className="flex items-center gap-2 text-white/60">
               <span className="material-symbols-outlined text-[#D96725]">info</span>
-              <span>También puedes realizar pedidos a través de nuestra plataforma asociada FoodBooking.</span>
+              <span className="md:hidden">También en</span>
+              <span className="hidden md:inline">También puedes realizar pedidos a través de nuestra plataforma asociada FoodBooking.</span>
             </div>
             <a
               href={config.foodbooking.url}
@@ -212,13 +362,13 @@ export default function MenuOrderClient() {
       </div>
 
       {/* Hero & Search Header */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 mb-12">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 mb-1 md:mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6">
           <div>
-            <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-white">
+            <h1 className="text-2xl md:text-6xl font-black uppercase tracking-tighter text-white">
               Menú <span className="text-[#F2C777]">POP</span>
             </h1>
-            <p className="text-white/60 text-sm md:text-base mt-2">
+            <p className="hidden md:block text-white/60 text-base mt-2">
               Sushi artesanal, alitas crujientes, boneless y bebidas para acompañar.
             </p>
           </div>
@@ -231,16 +381,19 @@ export default function MenuOrderClient() {
               placeholder="Buscar platillo o bebida..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#1C1C1C] border border-white/10 rounded-2xl pl-12 pr-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#F2C777] transition-colors"
+              className="w-full bg-[#1C1C1C] border border-white/10 rounded-2xl pl-12 pr-4 py-2.5 md:py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#F2C777] transition-colors"
             />
           </div>
         </div>
 
-        {/* Categories Tabs */}
-        <div className="flex items-center gap-3 overflow-x-auto mt-8 pb-2 scrollbar-none">
+      </div>
+
+      {/* Categories Tabs: fijas bajo la barra de navegación en móvil */}
+      <div className="sticky top-16 z-30 bg-[#0D0D0D]/95 backdrop-blur-md border-b border-white/5 md:static md:bg-transparent md:backdrop-blur-none md:border-0 mb-3 md:mb-12">
+        <CategoryScroller>
           <button
-            onClick={() => setSelectedCategory("todos")}
-            className={`px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
+            onClick={(e) => selectCategory("todos", e.currentTarget)}
+            className={`px-4 md:px-5 py-2 md:py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
               selectedCategory === "todos"
                 ? "bg-[#D96725] text-white shadow-[0_0_20px_rgba(217,103,37,0.4)]"
                 : "bg-[#1C1C1C] text-white/60 hover:text-white border border-white/5"
@@ -251,8 +404,8 @@ export default function MenuOrderClient() {
           {categories.map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setSelectedCategory(cat.nombre)}
-              className={`px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
+              onClick={(e) => selectCategory(cat.nombre, e.currentTarget)}
+              className={`px-4 md:px-5 py-2 md:py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
                 selectedCategory.toLowerCase() === cat.nombre.toLowerCase()
                   ? "bg-[#D96725] text-white shadow-[0_0_20px_rgba(217,103,37,0.4)]"
                   : "bg-[#1C1C1C] text-white/60 hover:text-white border border-white/5"
@@ -261,15 +414,15 @@ export default function MenuOrderClient() {
               <Icon name={categoryIcon(cat.emoji, cat.nombre)} className="mr-1.5" />{cat.nombre}
             </button>
           ))}
-        </div>
+        </CategoryScroller>
       </div>
 
       {/* Products Grid */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
+      <div ref={listRef} className="max-w-7xl mx-auto px-4 md:px-8 scroll-mt-32">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-[#1C1C1C]/40 border border-white/5 h-80 rounded-3xl animate-pulse" />
+              <div key={i} className="bg-[#1C1C1C]/40 border border-white/5 h-24 md:h-48 rounded-2xl md:rounded-3xl animate-pulse" />
             ))}
           </div>
         ) : error ? (
@@ -283,88 +436,14 @@ export default function MenuOrderClient() {
             <p className="text-white/60 font-bold">No se encontraron platillos</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProducts.map((product) => (
-              <div
-                key={product.id}
-                className="bg-[#1C1C1C] border border-white/10 rounded-3xl overflow-hidden hover:border-[#F2C777]/30 transition-all duration-300 flex flex-col group"
-              >
-                <div className="relative h-56 w-full overflow-hidden bg-black/40">
-                  <Image
-                    src={getProductImage(product.imagen)}
-                    alt={product.nombre}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                  />
-                  {product.tiene_promo && (
-                    <span className="absolute top-4 left-4 bg-[#D96725] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
-                      Promo Especial
-                    </span>
-                  )}
-                  {product.destacado && (
-                    <span className="absolute top-4 right-4 bg-[#F2C777] text-[#0D0D0D] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
-                      Destacado <Icon name="star" filled />
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-6 flex flex-col flex-grow justify-between space-y-4">
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#F2C777]">
-                      {product.categoria}
-                    </span>
-                    <h3 className="text-xl font-black text-white tracking-tight">
-                      {product.nombre}
-                    </h3>
-                    <p className="text-white/60 text-xs line-clamp-2 leading-relaxed">
-                      {product.descripcion || "Disfruta de este delicioso platillo preparado al momento."}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                    <div>
-                      {hasPriceFromOptions(product) ? (
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">
-                            Desde
-                          </span>
-                          <span className="text-lg font-black text-[#F2C777]">
-                            ${startingPrice(product).toFixed(2)}
-                          </span>
-                        </div>
-                      ) : product.tiene_promo && product.precio_promo ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg font-black text-[#F2C777]">
-                            ${product.precio_promo.toFixed(2)}
-                          </span>
-                          <span className="text-xs text-white/40 line-through">
-                            ${product.precio.toFixed(2)}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-lg font-black text-[#F2C777]">
-                          ${product.precio_efectivo.toFixed(2)}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => {
-                        if (product.grupos_opciones && product.grupos_opciones.length > 0) {
-                          setSelectedProduct(product);
-                          setIsCustomizeOpen(true);
-                        } else {
-                          handleAddToCart(product);
-                        }
-                      }}
-                      className="bg-[#D96725] hover:bg-[#F2C777] hover:text-[#0D0D0D] text-white font-black uppercase tracking-widest text-xs px-5 py-3 rounded-xl transition-all shadow-[0_4px_20px_rgba(217,103,37,0.3)] hover:scale-105 flex items-center gap-2"
-                    >
-                      <span className="material-symbols-outlined text-sm">add</span>
-                      Agregar
-                    </button>
-                  </div>
-                </div>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            {productGroups.map((group) => (
+              <section key={group.key} className="space-y-2 md:contents">
+                <h2 className="md:hidden pt-1 text-xs font-black uppercase tracking-widest text-[#F2C777]">
+                  {group.title}
+                </h2>
+                {group.items.map(renderProduct)}
+              </section>
             ))}
           </div>
         )}
