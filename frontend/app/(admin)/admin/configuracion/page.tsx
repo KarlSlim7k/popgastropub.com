@@ -75,6 +75,7 @@ export default function AdminConfiguracionPage() {
             recepcion_activa: String(data.pedidos?.recepcion_activa ?? "true"),
             captura_personal: String(data.pedidos?.captura_personal ?? "false"),
             cobro_oficina: String(data.pedidos?.cobro_oficina ?? "false"),
+            atribucion_bebidas: String(data.pedidos?.atribucion_bebidas ?? "false"),
             mensaje_pausa: String(data.pedidos?.mensaje_pausa ?? "Por alta demanda en cocina hemos pausado temporalmente los pedidos en línea."),
             tiempo_estimado_domicilio_min: String(data.pedidos?.tiempo_estimado_domicilio_min ?? "40"),
             tiempo_estimado_recoger_min: String(data.pedidos?.tiempo_estimado_recoger_min ?? "20"),
@@ -344,6 +345,20 @@ export default function AdminConfiguracionPage() {
                   aria-label="Cobro desde oficina"
                   checked={settings.pedidos?.cobro_oficina === "true"}
                   onChange={(e) => updateField("pedidos", "cobro_oficina", e.target.checked ? "true" : "false")}
+                  className="w-6 h-6 accent-pop-gold cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-5 bg-black/20 rounded-xl border border-white/5">
+                <div>
+                  <h4 className="text-white font-bold text-sm">Ranking automático de bebidas</h4>
+                  <p className="text-xs text-gray-400 mt-0.5">Al cobrar un pedido, las bebidas con mesero asignado crean ventas pendientes en Ventas Bar Stars para que las apruebes. No registres a mano lo vendido en pedidos POP</p>
+                </div>
+                <input
+                  type="checkbox"
+                  aria-label="Ranking automático de bebidas"
+                  checked={settings.pedidos?.atribucion_bebidas === "true"}
+                  onChange={(e) => updateField("pedidos", "atribucion_bebidas", e.target.checked ? "true" : "false")}
                   className="w-6 h-6 accent-pop-gold cursor-pointer"
                 />
               </div>

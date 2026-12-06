@@ -13,6 +13,8 @@ import {
   type MetodoPago,
   type PagoRegistro,
 } from "@/lib/cobro";
+import { normalizeRole } from "@/lib/auth-session";
+import { AsignarMesero, type ItemAsignable } from "./AsignarMesero";
 import { CobroBadge } from "./CobroBadge";
 
 interface PedidoCobro {
@@ -23,6 +25,8 @@ interface PedidoCobro {
   metodo_pago?: string;
   cliente_nombre?: string;
   mesa?: { id: number; nombre: string } | null;
+  mesero?: { id: number; nombre: string } | null;
+  items?: { id: number; nombre: string; cantidad: number; categoria_snapshot?: string | null; mesero_id?: number | null }[];
   total: number;
   saldo: number;
   cobrado_at: string | null;
@@ -168,6 +172,15 @@ export default function CobroPedido({ pedidoId }: { pedidoId: string }) {
           {pedido.mesa?.nombre ?? pedido.cliente_nombre ?? "Cliente"}
         </p>
       </header>
+
+      <AsignarMesero
+        pedidoId={pedido.id}
+        token={token}
+        meseroId={pedido.mesero?.id ?? null}
+        items={(pedido.items ?? []) as ItemAsignable[]}
+        bloqueado={cobrado && normalizeRole(session?.user?.role) !== "admin"}
+        onCambio={cargar}
+      />
 
       <section className="grid grid-cols-3 gap-3 text-center" aria-label="Resumen de cobro">
         <div className="rounded-xl border border-[#732817] p-4">

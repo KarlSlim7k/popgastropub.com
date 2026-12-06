@@ -26,8 +26,10 @@ class PedidoResource extends JsonResource
             $this->zona_nombre,
         ]);
 
-        $itemsPayload = $this->whenLoaded('itemsRelation', function () {
-            return $this->itemsRelation->map(function ($item) {
+        $itemsPayload = $this->whenLoaded('itemsRelation', function () use ($request) {
+            $verMesero = (bool) $request->user()?->hasPermission('pedidos.ver_tablero');
+
+            return $this->itemsRelation->map(function ($item) use ($verMesero) {
                 $selected = is_array($item->opciones_seleccionadas) ? $item->opciones_seleccionadas : [];
                 $optionsAlias = array_map(function ($opt) {
                     return [
@@ -58,6 +60,7 @@ class PedidoResource extends JsonResource
                     'opciones_resumen' => $resumen ?: null,
                     'notas_item' => $item->notas_item,
                     'notas' => $item->notas_item,
+                    'mesero_id' => $verMesero ? $item->mesero_id : null,
                 ];
             })->values();
         }, $this->items ?? []);

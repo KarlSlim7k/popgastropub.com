@@ -44,6 +44,7 @@ class PedidoItem extends Model
         'estacion',
         'estado',
         'listo_at',
+        'mesero_id',
     ];
 
     protected $casts = [
@@ -59,6 +60,11 @@ class PedidoItem extends Model
     public function pedido()
     {
         return $this->belongsTo(Pedido::class);
+    }
+
+    public function mesero()
+    {
+        return $this->belongsTo(Mesero::class);
     }
 
     public function producto()

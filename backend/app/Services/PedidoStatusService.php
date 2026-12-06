@@ -79,6 +79,11 @@ class PedidoStatusService
                     : 'Estado actualizado a ' . $nuevoEstado,
             ]);
 
+            if ($nuevoEstado === 'cancelado') {
+                // F6: las ventas de bebida aún pendientes de este pedido dejan de contar.
+                app(AtribucionBebidaService::class)->rechazarPendientes($pedido, $user);
+            }
+
             if ($nuevoEstado === 'entregado') {
                 foreach ($pedido->itemsRelation as $item) {
                     if ($item->producto_id) {

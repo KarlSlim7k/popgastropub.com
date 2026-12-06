@@ -107,7 +107,8 @@ class PedidoCreator
 
         foreach ($items as $item) {
             $estacion = $estaciones[$item['producto_id'] ?? 0] ?? 'cocina';
-            PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente'] + $item);
+            // F6: la bebida hereda el mesero del pedido; se puede reasignar por ítem.
+            PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente', 'mesero_id' => $pedido->mesero_id] + $item);
         }
     }
 }

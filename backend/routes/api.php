@@ -34,6 +34,7 @@ use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\KdsController;
 use App\Http\Controllers\Staff\OficinaFacturaController;
+use App\Http\Controllers\Staff\OficinaMeseroController;
 use App\Http\Controllers\Staff\OficinaPagoController;
 use App\Http\Controllers\Staff\OficinaResumenController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
@@ -265,6 +266,19 @@ Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.cobrar', 't
     ->prefix('oficina')->group(function () {
         Route::get('/pedidos/{id}/pagos', [OficinaPagoController::class, 'index']);
         Route::post('/pedidos/{id}/pagos', [OficinaPagoController::class, 'store']);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Asignar mesero a pedido o ítem (F6, oficina y admin)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.asignar_mesero', 'throttle:admin-api'])
+    ->prefix('oficina')->group(function () {
+        Route::get('/meseros', [OficinaMeseroController::class, 'lista']);
+        Route::patch('/pedidos/{id}/mesero', [OficinaMeseroController::class, 'pedido'])->whereNumber('id');
+        Route::patch('/pedidos/{id}/items/{itemId}/mesero', [OficinaMeseroController::class, 'item'])->whereNumber(['id', 'itemId']);
     });
 
 /*

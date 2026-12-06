@@ -19,6 +19,8 @@ class MeseroPointsLog extends Model
         'reviewed_by',
         'reviewed_at',
         'description',
+        'origen',
+        'pedido_item_id',
     ];
 
     protected $casts = [
@@ -36,6 +38,11 @@ class MeseroPointsLog extends Model
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
+    }
+
+    public function pedidoItem()
+    {
+        return $this->belongsTo(PedidoItem::class, 'pedido_item_id');
     }
 
     public function mesero()

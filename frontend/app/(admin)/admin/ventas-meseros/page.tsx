@@ -17,6 +17,8 @@ interface StaffSale {
   reviewed_at: string | null;
   mesero: { nombre: string; user?: { email?: string } };
   reviewer?: { name: string } | null;
+  origen?: "manual" | "pedido";
+  pedido_folio?: string | null;
 }
 
 export default function VentasMeserosPage() {
@@ -79,14 +81,20 @@ export default function VentasMeserosPage() {
       </nav>
 
       <section className="overflow-x-auto rounded-2xl border border-white/5 bg-pop-cardGreen">
-        <table className="w-full min-w-[760px] text-left">
+        <table className="w-full min-w-[860px] text-left">
           <thead className="border-b border-white/5 text-[10px] uppercase tracking-widest text-gray-500">
-            <tr><th className="p-5">Mesero</th><th className="p-5">Categoría</th><th className="p-5">Cantidad</th><th className="p-5">Puntos</th><th className="p-5">Fecha</th><th className="p-5 text-right">Acciones</th></tr>
+            <tr><th className="p-5">Mesero</th><th className="p-5">Origen</th><th className="p-5">Categoría</th><th className="p-5">Cantidad</th><th className="p-5">Puntos</th><th className="p-5">Fecha</th><th className="p-5 text-right">Acciones</th></tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {sales.map((sale) => (
               <tr key={sale.id}>
                 <td className="p-5"><p className="font-bold text-white">{sale.mesero.nombre}</p><p className="text-xs text-gray-500">{sale.mesero.user?.email}</p></td>
+                <td className="p-5">
+                  <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${sale.origen === "pedido" ? "bg-pop-orange text-pop-black" : "border border-pop-gold/40 text-pop-gold"}`}>
+                    {sale.origen === "pedido" ? "Pedido" : "Manual"}
+                  </span>
+                  {sale.pedido_folio && <p className="mt-1 font-mono text-xs text-gray-400">#{sale.pedido_folio}</p>}
+                </td>
                 <td className="p-5 text-sm uppercase text-pop-orange">{sale.category}</td>
                 <td className="p-5 text-sm text-white">{sale.quantity}</td>
                 <td className="p-5 font-black text-pop-gold">+{sale.points}</td>
@@ -99,7 +107,7 @@ export default function VentasMeserosPage() {
                 </td>
               </tr>
             ))}
-            {!loading && sales.length === 0 && <tr><td colSpan={6} className="p-12 text-center text-sm text-gray-500">No hay ventas en este estado.</td></tr>}
+            {!loading && sales.length === 0 && <tr><td colSpan={7} className="p-12 text-center text-sm text-gray-500">No hay ventas en este estado.</td></tr>}
           </tbody>
         </table>
         {loading && <p className="p-12 text-center text-sm text-gray-500">Cargando ventas...</p>}

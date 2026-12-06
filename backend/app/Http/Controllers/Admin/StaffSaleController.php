@@ -14,11 +14,15 @@ class StaffSaleController extends Controller
         $status = $request->input('status', 'pending');
         abort_unless(in_array($status, ['pending', 'approved', 'rejected'], true), 422, 'Estado inválido.');
 
-        $sales = MeseroPointsLog::with(['mesero.user', 'submitter:id,name', 'reviewer:id,name'])
+        $sales = MeseroPointsLog::with(['mesero.user', 'submitter:id,name', 'reviewer:id,name', 'pedidoItem.pedido:id,folio'])
             ->where('status', $status)
             ->orderByDesc('created_at')
             ->limit(100)
-            ->get();
+            ->get()
+            ->each(function (MeseroPointsLog $sale) {
+                $sale->setAttribute('pedido_folio', $sale->pedidoItem?->pedido?->folio);
+                $sale->unsetRelation('pedidoItem');
+            });
 
         return response()->json($sales);
     }

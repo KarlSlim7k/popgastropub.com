@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DrinkType;
 use App\Models\Mesero;
+use App\Services\RankingPuntos;
 use App\Models\MeseroPointsLog;
 use Illuminate\Http\Request;
 
@@ -53,9 +54,8 @@ class RankingController extends Controller
         }
 
         $category = $validated['category'];
-        $multiplier = (float) ($mesero->point_multiplier ?? 1.0);
-        $basePoints = $types[$category] * $validated['quantity'];
-        $points = (int) round($basePoints * $multiplier);
+        $multiplier = RankingPuntos::multiplicador($mesero);
+        $points = RankingPuntos::calcular($types[$category], $validated['quantity'], $multiplier);
 
         $sale = MeseroPointsLog::create([
             'mesero_id' => $mesero->id,
