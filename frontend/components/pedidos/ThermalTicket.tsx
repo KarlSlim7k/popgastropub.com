@@ -61,7 +61,7 @@ export interface ThermalOrder {
 
 interface ThermalTicketProps {
   order: ThermalOrder | null;
-  mode: "completo" | "cocina";
+  mode: "completo" | "cocina" | "barra";
   widthMm?: 58 | 80;
 }
 
@@ -106,7 +106,7 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
           {isDelivery ? "*** A DOMICILIO ***" : order.mesa ? `*** ${order.mesa.nombre.toUpperCase()} ***` : "*** PARA RECOGER ***"}
         </div>
         <h4 className="font-bold text-xs uppercase tracking-wider mt-1">
-          {mode === "cocina" ? "*** COMANDA COCINA ***" : "TICKET DE PEDIDO"}
+          {mode === "cocina" ? "*** COMANDA COCINA ***" : mode === "barra" ? "*** COMANDA BARRA ***" : "TICKET DE PEDIDO"}
         </h4>
         <p className="text-sm font-black mt-0.5">
           FOLIO: #{order.folio || order.id}
@@ -259,11 +259,17 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
       )}
 
       <div className="my-2 border-b border-dashed border-black" />
+      {mode === "barra" ? (
+        <div className="thermal-footer text-center text-[8px]">
+          <p className="pt-2">--- CORTE MANUAL ---</p>
+        </div>
+      ) : (
       <div className="thermal-footer text-center text-[9px] space-y-0.5">
         <p className="font-bold">¡GRACIAS POR SU PREFERENCIA!</p>
         <p>popgastropub.com</p>
         <p className="pt-2 text-[8px]">--- CORTE MANUAL ---</p>
       </div>
+      )}
     </div>
   );
 

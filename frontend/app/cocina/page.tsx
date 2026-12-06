@@ -1,5 +1,12 @@
-import ProximamentePanel from "@/components/staff-roles/ProximamentePanel";
+"use client";
+
+import { KdsBoard } from "@/components/kds/KdsBoard";
+import { RequireRole } from "@/lib/auth-provider";
 
 export default function CocinaPage() {
-  return <ProximamentePanel role="cocina" titulo="Cocina" />;
+  return (
+    <RequireRole roles={["cocina", "admin"]}>
+      <KdsBoard estacion="cocina" />
+    </RequireRole>
+  );
 }

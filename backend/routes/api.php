@@ -32,6 +32,7 @@ use App\Http\Controllers\RecompensaController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\KdsController;
 use App\Http\Controllers\Staff\OficinaPagoController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
 use App\Http\Controllers\Staff\StaffCapturaController;
@@ -262,6 +263,20 @@ Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.cobrar', 't
     ->prefix('oficina')->group(function () {
         Route::get('/pedidos/{id}/pagos', [OficinaPagoController::class, 'index']);
         Route::post('/pedidos/{id}/pagos', [OficinaPagoController::class, 'store']);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| KDS cocina y barra (por permiso kds.cocina / kds.barra)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full', 'permission:kds.cocina,kds.barra', 'throttle:admin-api'])
+    ->prefix('kds')->group(function () {
+        Route::patch('/items/{id}', [KdsController::class, 'updateItem'])->whereNumber('id');
+        Route::patch('/productos/{id}/agotado', [KdsController::class, 'agotado'])->whereNumber('id');
+        Route::get('/{estacion}/productos', [KdsController::class, 'productos']);
+        Route::get('/{estacion}', [KdsController::class, 'index']);
     });
 
 /*

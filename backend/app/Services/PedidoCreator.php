@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MenuCategoria;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\PedidoStatusLog;
@@ -101,8 +102,12 @@ class PedidoCreator
     /** @param  array  $items  processed_items de PedidoPricingService. */
     public static function guardarItems(Pedido $pedido, array $items): void
     {
+        // Snapshot de la estación (cocina/barra) según la categoría del producto.
+        $barra = MenuCategoria::where('estacion', 'barra')->pluck('nombre')->all();
+
         foreach ($items as $item) {
-            PedidoItem::create(['pedido_id' => $pedido->id] + $item);
+            $estacion = in_array($item['categoria_snapshot'] ?? null, $barra, true) ? 'barra' : 'cocina';
+            PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente'] + $item);
         }
     }
 }

@@ -3,13 +3,31 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Services\PedidoVersion;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class PedidoItem extends Model
 {
     use HasFactory;
 
     protected $table = 'pedido_items';
+
+    public const ESTACIONES = ['cocina', 'barra'];
+
+    public const ESTADOS_KDS = ['pendiente', 'preparando', 'listo'];
+
+    /** H10: cambiar un ítem toca el pedido y avisa al polling del POS y del KDS. */
+    protected $touches = ['pedido'];
+
+    protected static function booted(): void
+    {
+        // touch() no dispara "updated" si updated_at no cambió en el mismo segundo.
+        $bump = fn () => DB::afterCommit(fn () => PedidoVersion::bump());
+
+        static::saved($bump);
+        static::deleted($bump);
+    }
 
     protected $fillable = [
         'pedido_id',
@@ -23,6 +41,9 @@ class PedidoItem extends Model
         'subtotal',
         'opciones_seleccionadas',
         'notas_item',
+        'estacion',
+        'estado',
+        'listo_at',
     ];
 
     protected $casts = [
@@ -32,6 +53,7 @@ class PedidoItem extends Model
         'precio_unitario' => 'decimal:2',
         'subtotal' => 'decimal:2',
         'opciones_seleccionadas' => 'array',
+        'listo_at' => 'datetime',
     ];
 
     public function pedido()

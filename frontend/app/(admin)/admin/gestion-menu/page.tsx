@@ -54,6 +54,7 @@ interface CategoryModel {
   emoji?: string;
   visible_online?: boolean;
   is_bar_stars?: boolean;
+  estacion?: "cocina" | "barra";
   sort_order?: number;
 }
 
@@ -286,7 +287,7 @@ export default function AdminGestionMenuPage() {
   // Category CRUD & Reorder
   const openCreateCat = () => {
     setEditingCat(null);
-    setCatForm({ name: "", emoji: "", visible_online: true, is_bar_stars: false });
+    setCatForm({ name: "", emoji: "", visible_online: true, is_bar_stars: false, estacion: "cocina" });
     setShowCatModal(true);
   };
 
@@ -307,6 +308,7 @@ export default function AdminGestionMenuPage() {
         emoji: catForm.emoji,
         visible_online: catForm.visible_online !== false,
         is_bar_stars: Boolean(catForm.is_bar_stars),
+        estacion: catForm.estacion === "barra" ? "barra" : "cocina",
       });
       if (editingCat) {
         await fetchWithAuth(`/admin/menu-categorias/${editingCat.id}`, session.token, { method: "PUT", body });
@@ -984,6 +986,18 @@ export default function AdminGestionMenuPage() {
                   onChange={(e) => setCatForm({ ...catForm, is_bar_stars: e.target.checked })}
                   className="w-5 h-5 accent-pop-gold"
                 />
+              </div>
+              <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl">
+                <label htmlFor="cat-estacion" className="text-xs font-bold text-white uppercase">Estación (KDS)</label>
+                <select
+                  id="cat-estacion"
+                  value={catForm.estacion === "barra" ? "barra" : "cocina"}
+                  onChange={(e) => setCatForm({ ...catForm, estacion: e.target.value as "cocina" | "barra" })}
+                  className="bg-black/40 text-white text-xs font-bold uppercase rounded-lg px-3 py-2 border border-white/10"
+                >
+                  <option value="cocina">Cocina</option>
+                  <option value="barra">Barra</option>
+                </select>
               </div>
             </div>
             <footer className="p-3 desk:p-6 shrink-0 border-t border-white/5 flex gap-3">

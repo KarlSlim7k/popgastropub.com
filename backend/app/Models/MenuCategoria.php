@@ -31,6 +31,7 @@ class MenuCategoria extends Model
         'activa',
         'visible_en_linea',
         'es_bebida_bar_stars',
+        'estacion',
     ];
 
     protected $casts = [

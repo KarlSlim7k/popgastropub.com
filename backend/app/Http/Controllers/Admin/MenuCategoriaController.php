@@ -29,6 +29,7 @@ class MenuCategoriaController extends Controller
             'activa' => 'nullable|boolean',
             'visible_en_linea' => 'nullable|boolean',
             'es_bebida_bar_stars' => 'nullable|boolean',
+            'estacion' => 'nullable|in:cocina,barra',
         ]);
 
         $category = MenuCategoria::create([
@@ -44,6 +45,7 @@ class MenuCategoriaController extends Controller
             'es_bebida_bar_stars' => $request->has('es_bebida_bar_stars')
                 ? $request->boolean('es_bebida_bar_stars')
                 : ($request->has('is_bar_stars') ? $request->boolean('is_bar_stars') : false),
+            'estacion' => $validated['estacion'] ?? 'cocina',
         ]);
 
         return response()->json($this->serialize($category), 201);
@@ -67,6 +69,7 @@ class MenuCategoriaController extends Controller
             'activa' => 'nullable|boolean',
             'visible_en_linea' => 'nullable|boolean',
             'es_bebida_bar_stars' => 'nullable|boolean',
+            'estacion' => 'nullable|in:cocina,barra',
         ]);
 
         $menuCategoria->update([
@@ -82,6 +85,7 @@ class MenuCategoriaController extends Controller
             'es_bebida_bar_stars' => $request->has('es_bebida_bar_stars')
                 ? $request->boolean('es_bebida_bar_stars')
                 : ($request->has('is_bar_stars') ? $request->boolean('is_bar_stars') : $menuCategoria->es_bebida_bar_stars),
+            'estacion' => $validated['estacion'] ?? $menuCategoria->estacion ?? 'cocina',
         ]);
 
         return response()->json($this->serialize($menuCategoria->fresh()));
@@ -133,6 +137,7 @@ class MenuCategoriaController extends Controller
             'visible_online' => (bool) $c->visible_en_linea,
             'es_bebida_bar_stars' => (bool) $c->es_bebida_bar_stars,
             'is_bar_stars' => (bool) $c->es_bebida_bar_stars,
+            'estacion' => $c->estacion ?? 'cocina',
         ];
     }
 }
