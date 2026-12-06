@@ -6,13 +6,25 @@ import { downloadAuthenticatedFile, fetchWithAuth } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth-session";
 import { Pagination } from "@/components/ui/Pagination";
 
+const ROLES = ["cliente", "mesero", "oficina", "cocina", "barra", "admin"] as const;
+type Role = (typeof ROLES)[number];
+
+const ROLE_BADGES: Record<Role, { label: string; style: string }> = {
+  cliente: { label: "Cliente", style: "bg-gray-700/50 text-gray-300" },
+  mesero: { label: "Mesero", style: "bg-pop-orange/10 text-pop-orange" },
+  oficina: { label: "Oficina", style: "bg-[#F2C894]/10 text-[#F2C894]" },
+  cocina: { label: "Cocina", style: "bg-[#732817]/40 text-[#F2C894]" },
+  barra: { label: "Barra", style: "bg-[#732817]/40 text-[#F2C777]" },
+  admin: { label: "Admin", style: "bg-pop-gold/10 text-pop-gold" },
+};
+
 interface User {
   id: string;
   name: string;
   email: string;
   phone: string;
   rfc: string;
-  role: "cliente" | "mesero" | "admin";
+  role: Role;
   status: "activo" | "inactivo" | "pendiente";
   points: number;
   tier: string;
@@ -108,9 +120,8 @@ export default function AdminUsuariosPage() {
   const filteredUsers = users; // Filtering is now server-side
 
   const getRoleBadge = (role: User["role"]) => {
-    const styles = { admin: "bg-pop-gold/10 text-pop-gold", mesero: "bg-pop-orange/10 text-pop-orange", cliente: "bg-gray-700/50 text-gray-300" };
-    const labels = { admin: "Admin", mesero: "Mesero", cliente: "Cliente" };
-    return <span className={`text-[10px] font-bold px-2.5 py-1 rounded uppercase tracking-wider ${styles[role]}`}>{labels[role]}</span>;
+    const { label, style } = ROLE_BADGES[role] ?? { label: role, style: ROLE_BADGES.cliente.style };
+    return <span className={`text-[10px] font-bold px-2.5 py-1 rounded uppercase tracking-wider ${style}`}>{label}</span>;
   };
 
   const getStatusBadge = (status: User["status"]) => {
@@ -131,7 +142,7 @@ export default function AdminUsuariosPage() {
       <header className="mb-8 lg:mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h1 className="text-4xl lg:text-5xl font-black tracking-tighter text-white font-epilogue uppercase">Usuarios</h1>
-          <p className="text-gray-400 mt-2 text-base lg:text-lg font-manrope">Gestiona clientes, meseros y administradores</p>
+          <p className="text-gray-400 mt-2 text-base lg:text-lg font-manrope">Gestiona clientes, personal y administradores</p>
         </div>
         <div className="flex gap-3">
           <button onClick={handleExport} className="px-4 py-2.5 text-sm font-semibold text-pop-gold border border-pop-gold/30 rounded-lg hover:bg-pop-gold/10 transition-all flex items-center gap-2">
@@ -165,7 +176,7 @@ export default function AdminUsuariosPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <span className="text-xs font-bold text-gray-500 uppercase self-center mr-1">Rol:</span>
-            {["todos", "cliente", "mesero", "admin"].map((role) => (
+            {["todos", ...ROLES].map((role) => (
               <button key={role} onClick={() => setFilterRole(role)} className={`px-3 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${filterRole === role ? "bg-pop-gold text-pop-black" : "bg-gray-800/50 text-gray-400 hover:text-white"}`}>{role === "todos" ? "Todos" : role.charAt(0).toUpperCase() + role.slice(1)}</button>
             ))}
           </div>
@@ -283,9 +294,9 @@ export default function AdminUsuariosPage() {
                 <div className="space-y-2">
                   <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Rol</label>
                   <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none text-sm">
-                    <option value="cliente">Cliente</option>
-                    <option value="mesero">Mesero</option>
-                    <option value="admin">Admin</option>
+                    {ROLES.map((role) => (
+                      <option key={role} value={role}>{ROLE_BADGES[role].label}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-2">

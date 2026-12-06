@@ -98,6 +98,12 @@ export function getRoleDashboard(role?: string): string {
       return '/admin/dashboard';
     case 'mesero':
       return '/staff/dashboard';
+    case 'oficina':
+      return '/oficina';
+    case 'cocina':
+      return '/cocina';
+    case 'barra':
+      return '/barra';
     default:
       return '/puntos';
   }
