@@ -1,0 +1,86 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Roles y permisos
+|--------------------------------------------------------------------------
+|
+| Las llaves de "roles" son los únicos roles válidos de users.role.
+| Un permiso solo indica acceso; las restricciones finas (solo lectura,
+| "solo pedidos propios", "solo productos de su estación") las aplica cada
+| endpoint al implementarse.
+|
+*/
+
+return [
+    'roles' => [
+        'cliente' => [],
+
+        'mesero' => [
+            'pedidos.ver_tablero',
+            'pedidos.cambiar_estado',
+            'pedidos.capturar',
+            'pedidos.agregar_items', // solo pedidos que capturó o tiene asignados
+            'pedidos.validar_spei',
+            'menu.toggle_86',
+            'ranking.ver',
+            'ranking.dar_puntos',
+            'recepcion.pausar',
+        ],
+
+        'oficina' => [
+            'pedidos.ver_tablero',
+            'pedidos.cambiar_estado',
+            'pedidos.capturar',
+            'pedidos.agregar_items',
+            'pedidos.cobrar',
+            'pedidos.validar_spei',
+            'pedidos.asignar_mesero',
+            'ranking.ver',
+            'estrategico.ver',
+            'facturas.ver',
+            'facturas.marcar_enviada', // solo la transición a enviada_contadores
+            'recepcion.pausar',
+            'modo_respaldo',
+            'importar.sr',
+        ],
+
+        'cocina' => [
+            'kds.cocina',
+            'menu.toggle_86', // solo productos de su estación
+        ],
+
+        'barra' => [
+            'kds.barra',
+            'menu.toggle_86', // solo productos de su estación
+        ],
+
+        'admin' => [
+            'pedidos.ver_tablero',
+            'pedidos.cambiar_estado',
+            'pedidos.capturar',
+            'pedidos.agregar_items',
+            'pedidos.cobrar',
+            'pedidos.validar_spei',
+            'pedidos.asignar_mesero',
+            'pedidos.reasignar_mesero_post_cobro',
+            'pedidos.cancelar_cobrado',
+            'pedidos.archivar',
+            'pedidos.eliminar',
+            'kds.cocina', // solo lectura
+            'kds.barra', // solo lectura
+            'menu.toggle_86',
+            'ranking.ver',
+            'estrategico.ver',
+            'facturas.ver',
+            'facturas.marcar_enviada',
+            'recepcion.pausar',
+            'modo_respaldo',
+            'importar.sr',
+            'config.editar',
+            'usuarios.gestionar',
+            'menu.crud',
+            'menu.precios',
+        ],
+    ],
+];

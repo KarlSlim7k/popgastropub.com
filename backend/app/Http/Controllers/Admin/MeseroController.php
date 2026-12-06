@@ -7,6 +7,7 @@ use App\Models\DrinkType;
 use App\Models\Mesero;
 use App\Models\MeseroPointsLog;
 use App\Models\User;
+use App\Services\MeseroProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,10 @@ class MeseroController extends Controller
                 'status' => $request->input('status') === 'inactivo' ? 'inactivo' : 'activo',
             ]);
 
-            return Mesero::create(['user_id' => $user->id] + $data);
+            $mesero = MeseroProfileService::ensure($user);
+            $mesero->update($data);
+
+            return $mesero;
         });
 
         return response()->json($this->toFrontend($mesero->load('user')), 201);
@@ -102,7 +106,8 @@ class MeseroController extends Controller
                 }
 
                 $mesero->user->update($userData);
-                if ($mesero->user->status === 'inactivo') {
+                MeseroProfileService::ensure($mesero->user);
+                if ($mesero->user->wasChanged('role') || $mesero->user->status === 'inactivo') {
                     $mesero->user->tokens()->delete();
                 }
             }

@@ -95,7 +95,7 @@ class PedidoResource extends JsonResource
             'puntos_acreditados_at' => $this->puntos_acreditados_at?->toIso8601String(),
             // Solo para personal: enlace que se imprime como QR en el ticket térmico.
             'reclamo' => $this->when(
-                in_array($request->user()?->role, ['admin', 'mesero'], true) && $this->resource->esReclamable(),
+                $request->user()?->hasPermission('pedidos.ver_tablero') && $this->resource->esReclamable(),
                 fn () => [
                     'url' => rtrim((string) config('app.frontend_url', 'https://popgastropub.com'), '/')
                         . "/pedido/{$this->folio}/recibo?t={$this->tracking_token}",

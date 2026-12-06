@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
-use App\Models\Mesero;
 use App\Models\User;
+use App\Services\MeseroProfileService;
+use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UsuarioController extends Controller
 {
@@ -46,7 +48,7 @@ class UsuarioController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'required|in:cliente,mesero,admin',
+            'role' => ['required', Rule::in(Permissions::roles())],
             'phone' => 'nullable|string|max:20',
             'rfc' => 'nullable|string|max:13',
             'status' => 'nullable|in:activo,inactivo,pendiente',
@@ -83,7 +85,7 @@ class UsuarioController extends Controller
         $request->validate([
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|email|unique:users,email,' . $id,
-            'role' => 'sometimes|in:cliente,mesero,admin',
+            'role' => ['sometimes', Rule::in(Permissions::roles())],
             'phone' => 'nullable|string|max:20',
             'rfc' => 'nullable|string|max:13',
             'status' => 'sometimes|in:activo,inactivo,pendiente',
@@ -103,7 +105,7 @@ class UsuarioController extends Controller
 
         DB::transaction(function () use ($user, $data) {
             $user->update($data);
-            if ($user->status === 'inactivo') {
+            if ($user->wasChanged('role') || $user->status === 'inactivo') {
                 $user->tokens()->delete();
             }
             $this->syncMeseroProfile($user->fresh());
@@ -184,13 +186,10 @@ class UsuarioController extends Controller
             return;
         }
 
-        Mesero::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'nombre' => $user->name,
-                'activo' => $user->status !== 'inactivo',
-                'status' => $user->status === 'inactivo' ? 'inactivo' : 'activo',
-            ]
-        );
+        MeseroProfileService::ensure($user)->update([
+            'nombre' => $user->name,
+            'activo' => $user->status !== 'inactivo',
+            'status' => $user->status === 'inactivo' ? 'inactivo' : 'activo',
+        ]);
     }
 }

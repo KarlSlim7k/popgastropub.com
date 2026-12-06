@@ -278,7 +278,7 @@ class PedidoController extends Controller
         $authorized = false;
         if ($token !== '' && $pedido->tracking_token && hash_equals((string) $pedido->tracking_token, $token)) {
             $authorized = true;
-        } elseif ($user && ($user->id === $pedido->user_id || in_array($user->role, ['admin', 'mesero'], true))) {
+        } elseif ($user && ($user->id === $pedido->user_id || $user->hasPermission('pedidos.ver_tablero'))) {
             $authorized = true;
         }
 

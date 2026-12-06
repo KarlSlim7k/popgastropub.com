@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 class Producto extends Model
@@ -59,6 +60,24 @@ class Producto extends Model
         'alergenos' => 'array',
         'ranking_points' => 'integer',
     ];
+
+    /**
+     * ¿La categoría cuenta como bebida para POP Bar Stars? Manda
+     * menu_categorias.es_bebida_bar_stars; la constante es el respaldo para
+     * categorías que no están en la tabla.
+     */
+    public static function esBebidaBarStars(string $categoria): bool
+    {
+        $mapa = Cache::remember(
+            MenuCategoria::CACHE_BAR_STARS,
+            3600,
+            fn () => MenuCategoria::pluck('es_bebida_bar_stars', 'nombre')->all()
+        );
+
+        return array_key_exists($categoria, $mapa)
+            ? (bool) $mapa[$categoria]
+            : in_array($categoria, self::BEVERAGE_CATEGORIES, true);
+    }
 
     public function scopeBeverages($query)
     {

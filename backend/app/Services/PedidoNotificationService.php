@@ -8,6 +8,7 @@ use App\Models\Pedido;
 use App\Models\PushSubscription;
 use App\Models\StaffNotification;
 use App\Models\User;
+use App\Support\Permissions;
 
 class PedidoNotificationService
 {
@@ -33,7 +34,7 @@ class PedidoNotificationService
         }
 
         try {
-            $staffUserIds = User::whereIn('role', ['mesero', 'admin'])->pluck('id');
+            $staffUserIds = User::whereIn('role', Permissions::rolesWith('pedidos.ver_tablero'))->pluck('id');
             if ($staffUserIds->isNotEmpty()) {
                 $subs = PushSubscription::whereIn('user_id', $staffUserIds)
                     ->get(['endpoint', 'p256dh', 'auth'])

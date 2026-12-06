@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Permissions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -71,6 +72,11 @@ class User extends Authenticatable
     protected $appends = [
         'tier',
     ];
+
+    public function hasPermission(string $permission): bool
+    {
+        return Permissions::allows($this, $permission);
+    }
 
     public function getTierAttribute(): string
     {
