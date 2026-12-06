@@ -6,12 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PedidoResource;
 use App\Models\Pedido;
 use App\Models\PedidoStatusLog;
-use App\Models\Producto;
 use App\Models\Setting;
 use App\Services\PedidoConfigService;
 use App\Services\PedidoNotificationService;
+use App\Services\PedidoStatusService;
 use App\Services\PedidoVersion;
-use App\Services\PuntosService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,16 +19,6 @@ use Illuminate\Validation\ValidationException;
 
 class StaffPedidoController extends Controller
 {
-    private const TRANSITIONS = [
-        'pendiente' => ['confirmado', 'cancelado'],
-        'confirmado' => ['en_preparacion', 'cancelado'],
-        'en_preparacion' => ['listo', 'cancelado'],
-        'listo' => ['en_camino', 'entregado', 'cancelado'],
-        'en_camino' => ['entregado', 'cancelado'],
-        'entregado' => [],
-        'cancelado' => [],
-    ];
-
     public function index(Request $request)
     {
         // La marca se lee antes de consultar: si algo cambia a la mitad, el siguiente ciclo lo recoge.
@@ -213,8 +202,7 @@ class StaffPedidoController extends Controller
 
     public function updateStatus(Request $request, int $id)
     {
-        $pedido = Pedido::with('itemsRelation')->findOrFail($id);
-        $user = $request->user();
+        Pedido::findOrFail($id);
 
         $validated = $request->validate([
             'estado' => 'required|in:pendiente,confirmado,en_preparacion,listo,en_camino,entregado,cancelado',
@@ -222,84 +210,16 @@ class StaffPedidoController extends Controller
             'motivo_cancelacion' => 'required_if:estado,cancelado|nullable|string|max:255',
         ]);
 
-        $nuevoEstado = $validated['estado'];
-        $estadoAnterior = $pedido->estado;
+        ['pedido' => $pedido, 'cambiado' => $cambiado] = PedidoStatusService::cambiar($id, $validated, $request->user());
 
-        if ($estadoAnterior === $nuevoEstado) {
+        if (! $cambiado) {
             return response()->json([
                 'message' => 'Estado sin cambios.',
                 'pedido' => new PedidoResource($pedido),
             ]);
         }
 
-        $allowed = self::TRANSITIONS[$estadoAnterior] ?? [];
-        if (! in_array($nuevoEstado, $allowed, true)) {
-            throw ValidationException::withMessages([
-                'estado' => ["Transición inválida de '{$estadoAnterior}' a '{$nuevoEstado}'."],
-            ]);
-        }
-
-        if ($nuevoEstado === 'en_camino' && $pedido->tipo_entrega === 'recoger') {
-            throw ValidationException::withMessages([
-                'estado' => ['Un pedido para recoger en sucursal no puede marcarse como en camino.'],
-            ]);
-        }
-
-        if (in_array($nuevoEstado, ['en_camino', 'entregado'], true) && $pedido->metodo_pago === 'transferencia' && $pedido->pago_validado_at === null) {
-            throw ValidationException::withMessages([
-                'estado' => ['No se puede avanzar el pedido con pago por transferencia sin antes validar el comprobante de pago.'],
-            ]);
-        }
-
-        if ($nuevoEstado === 'cancelado' && empty(trim((string) ($validated['motivo_cancelacion'] ?? '')))) {
-            throw ValidationException::withMessages([
-                'motivo_cancelacion' => ['El motivo de cancelación es obligatorio.'],
-            ]);
-        }
-
-        $updateData = ['estado' => $nuevoEstado];
-        if (isset($validated['tiempo_estimado_min'])) {
-            $updateData['tiempo_estimado_min'] = (int) $validated['tiempo_estimado_min'];
-        }
-
-        $now = now();
-        match ($nuevoEstado) {
-            'confirmado' => $updateData['confirmado_at'] = $pedido->confirmado_at ?? $now,
-            'en_preparacion' => $updateData['en_preparacion_at'] = $pedido->en_preparacion_at ?? $now,
-            'listo' => $updateData['listo_at'] = $pedido->listo_at ?? $now,
-            'en_camino' => $updateData['en_camino_at'] = $pedido->en_camino_at ?? $now,
-            'entregado' => [
-                $updateData['entregado_at'] = $pedido->entregado_at ?? $now,
-                $updateData['estado_pago'] = 'pagado',
-            ],
-            'cancelado' => [
-                $updateData['cancelado_at'] = $pedido->cancelado_at ?? $now,
-                $updateData['motivo_cancelacion'] = trim((string) $validated['motivo_cancelacion']),
-            ],
-            default => null,
-        };
-
-        $pedido->update($updateData);
-
-        PedidoStatusLog::create([
-            'pedido_id' => $pedido->id,
-            'changed_by' => $user->id,
-            'from_status' => $estadoAnterior,
-            'to_status' => $nuevoEstado,
-            'comentario' => $nuevoEstado === 'cancelado'
-                ? 'Cancelado: ' . $updateData['motivo_cancelacion']
-                : 'Estado actualizado a ' . $nuevoEstado,
-        ]);
-
-        if ($nuevoEstado === 'entregado') {
-            foreach ($pedido->itemsRelation as $item) {
-                if ($item->producto_id) {
-                    Producto::where('id', $item->producto_id)->increment('pedidos_count', max(1, (int) $item->cantidad));
-                }
-            }
-            app(PuntosService::class)->asignarPuntosPorPedido($pedido);
-        }
-
+        // Fuera de la transacción: el aviso solo sale si el cambio quedó guardado.
         PedidoNotificationService::notifyStatusChange($pedido->fresh());
 
         return response()->json([

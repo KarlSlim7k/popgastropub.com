@@ -6,16 +6,14 @@ use App\Http\Resources\PedidoResource;
 use App\Models\Factura;
 use App\Models\MenuCategoria;
 use App\Models\Pedido;
-use App\Models\PedidoItem;
-use App\Models\PedidoStatusLog;
 use App\Models\Producto;
 use App\Services\LoyaltyConfig;
 use App\Services\PedidoConfigService;
+use App\Services\PedidoCreator;
 use App\Services\PedidoNotificationService;
 use App\Services\PedidoPricingService;
 use App\Services\RestaurantScheduleService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -178,76 +176,12 @@ class PedidoController extends Controller
         $user = $request->user('sanctum') ?? $request->user();
 
         try {
-            $result = DB::transaction(function () use ($validated, $tipoEntrega, $zonaId, $metodoPago, $pagoCon, $comprobantePath, $user, $pricing) {
-                $folio = 'POP-' . strtoupper(Str::random(6));
-                while (Pedido::where('folio', $folio)->exists()) {
-                    $folio = 'POP-' . strtoupper(Str::random(6));
-                }
-
-                $trackingToken = Str::random(64);
-                $config = PedidoConfigService::getGroup();
-                $tiempoEstimado = $tipoEntrega === 'domicilio'
-                    ? (int) ($config['tiempo_estimado_domicilio_min'] ?? 40)
-                    : (int) ($config['tiempo_estimado_recoger_min'] ?? 20);
-
-                $pedido = Pedido::create([
-                    'user_id' => $user?->id,
-                    'folio' => $folio,
-                    'tracking_token' => $trackingToken,
-                    'tipo_entrega' => $tipoEntrega,
-                    'cliente_nombre' => $validated['cliente_nombre'],
-                    'cliente_telefono' => $validated['cliente_telefono'],
-                    'cliente_email' => $validated['cliente_email'] ?? $user?->email,
-                    'zona_id' => $zonaId,
-                    'zona_nombre' => $pricing['zona_nombre'],
-                    'direccion_calle' => $validated['direccion_calle'] ?? null,
-                    'direccion_colonia' => $validated['direccion_colonia'] ?? null,
-                    'direccion_referencias' => $validated['direccion_referencias'] ?? null,
-                    'subtotal' => $pricing['subtotal'],
-                    'costo_envio' => $pricing['costo_envio'],
-                    'descuento' => $pricing['descuento'],
-                    'total' => $pricing['total'],
-                    'metodo_pago' => $metodoPago,
-                    'estado_pago' => $metodoPago === 'transferencia' ? 'por_validar' : 'pendiente',
-                    'pago_con' => $pagoCon,
-                    'cambio' => $pricing['cambio'],
-                    'comprobante_path' => $comprobantePath,
-                    'transferencia_referencia' => $validated['transferencia_referencia'] ?? null,
-                    'tiempo_estimado_min' => $tiempoEstimado,
-                    'estado' => 'pendiente',
-                    'notas' => $validated['notas'] ?? null,
-                    'items' => $pricing['processed_items'],
-                ]);
-
-                foreach ($pricing['processed_items'] as $itemData) {
-                    PedidoItem::create([
-                        'pedido_id' => $pedido->id,
-                        'producto_id' => $itemData['producto_id'],
-                        'nombre_snapshot' => $itemData['nombre_snapshot'],
-                        'categoria_snapshot' => $itemData['categoria_snapshot'],
-                        'cantidad' => $itemData['cantidad'],
-                        'precio_base' => $itemData['precio_base'],
-                        'precio_opciones' => $itemData['precio_opciones'],
-                        'precio_unitario' => $itemData['precio_unitario'],
-                        'subtotal' => $itemData['subtotal'],
-                        'opciones_seleccionadas' => $itemData['opciones_seleccionadas'],
-                        'notas_item' => $itemData['notas_item'],
-                    ]);
-                }
-
-                PedidoStatusLog::create([
-                    'pedido_id' => $pedido->id,
-                    'changed_by' => $user?->id,
-                    'from_status' => null,
-                    'to_status' => 'pendiente',
-                    'comentario' => 'Pedido en línea creado por el cliente.',
-                ]);
-
-                return [
-                    'pedido' => $pedido->load(['itemsRelation', 'statusLogs']),
-                    'tracking_token' => $trackingToken,
-                ];
-            });
+            $result = PedidoCreator::create(
+                array_merge($validated, ['pago_con' => $pagoCon]),
+                $pricing,
+                $user,
+                $comprobantePath
+            );
         } catch (Throwable $exception) {
             if ($comprobantePath) {
                 Storage::disk('local')->delete($comprobantePath);
