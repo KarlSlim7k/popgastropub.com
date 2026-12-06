@@ -238,7 +238,7 @@ function PedidoTrackingContent() {
             <div className="flex justify-between text-white/60">
               <span>Tipo de Entrega:</span>
               <span className="font-bold uppercase text-white">
-                {pedido.tipo_entrega === "domicilio" ? "A domicilio" : "Para recoger en sucursal"}
+                {pedido.tipo_entrega === "domicilio" ? "A domicilio" : pedido.tipo_entrega === "mesa" ? "En mesa" : "Para recoger en sucursal"}
               </span>
             </div>
             {pedido.tipo_entrega === "domicilio" && (

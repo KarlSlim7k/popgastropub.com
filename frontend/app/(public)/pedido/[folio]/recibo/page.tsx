@@ -117,7 +117,7 @@ function ReceiptContent() {
               ["Folio", pedido.folio],
               ["Fecha", new Date(pedido.created_at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })],
               ["Cliente", pedido.cliente_nombre],
-              ["Entrega", pedido.tipo_entrega === "domicilio" ? "A domicilio" : "Para recoger"],
+              ["Entrega", pedido.tipo_entrega === "domicilio" ? "A domicilio" : pedido.tipo_entrega === "mesa" ? "En mesa" : "Para recoger"],
               ["Pago", pedido.metodo_pago],
               ["Estado", pedido.estado_label],
             ].map(([label, value]) => (

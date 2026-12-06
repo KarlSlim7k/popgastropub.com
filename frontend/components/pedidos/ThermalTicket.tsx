@@ -36,7 +36,9 @@ export interface ThermalOrder {
   created_at?: string;
   cliente_nombre?: string;
   cliente_telefono?: string;
-  tipo_entrega?: "domicilio" | "recoger" | "sucursal";
+  tipo_entrega?: "domicilio" | "recoger" | "sucursal" | "mesa";
+  mesa?: { id: number; nombre: string } | null;
+  mesero?: { id: number; nombre: string } | null;
   zona_nombre?: string;
   direccion_envio?: string;
   direccion_calle?: string;
@@ -101,7 +103,7 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
             textAlign: "center",
           }}
         >
-          {isDelivery ? "*** A DOMICILIO ***" : "*** PARA RECOGER ***"}
+          {isDelivery ? "*** A DOMICILIO ***" : order.mesa ? `*** ${order.mesa.nombre.toUpperCase()} ***` : "*** PARA RECOGER ***"}
         </div>
         <h4 className="font-bold text-xs uppercase tracking-wider mt-1">
           {mode === "cocina" ? "*** COMANDA COCINA ***" : "TICKET DE PEDIDO"}

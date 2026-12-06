@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { fetchAPI, fetchWithAuth, openAuthenticatedFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
 import { normalizeRole } from "@/lib/auth-session";
+import { CANAL_LABELS } from "@/lib/canales";
 import { useOrderSoundAlert } from "./useOrderSoundAlert";
 import { ThermalTicket, ThermalOrder } from "./ThermalTicket";
 import { KioskPrintHelpModal } from "./KioskPrintHelpModal";
@@ -23,6 +24,7 @@ interface Pedido extends ThermalOrder {
   motivo_cancelacion?: string | null;
   impresiones_count?: number;
   archivado_at?: string | null;
+  canal_origen?: string;
 }
 
 interface Counts {
@@ -376,6 +378,11 @@ export function PedidosPosBoard() {
                       >
                         {p.estado_label || p.estado.replace("_", " ")}
                       </span>
+                      {p.canal_origen && (
+                        <span className="rounded-md border border-[#F2C777] bg-[#732817] px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#F2C777]">
+                          Canal: {CANAL_LABELS[p.canal_origen] ?? p.canal_origen}
+                        </span>
+                      )}
                     </div>
                     <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">
                       {p.created_at ? new Date(p.created_at).toLocaleString("es-MX") : "Reciente"}
@@ -395,9 +402,14 @@ export function PedidosPosBoard() {
                   <p>
                     <strong className="text-white">Cliente:</strong> {p.cliente_nombre || "Invitado"} ({p.cliente_telefono || "N/A"})
                   </p>
+                  {p.mesero && (
+                    <p>
+                      <strong className="text-white">Mesero:</strong> {p.mesero.nombre}
+                    </p>
+                  )}
                   <p>
                     <strong className="text-white">Entrega:</strong>{" "}
-                    {isDelivery ? "A Domicilio" : "Para Recoger en Sucursal"}
+                    {isDelivery ? "A Domicilio" : p.mesa ? p.mesa.nombre : "Para Recoger en Sucursal"}
                   </p>
                   {isDelivery && (
                     <>
