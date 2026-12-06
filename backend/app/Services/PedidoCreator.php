@@ -102,11 +102,11 @@ class PedidoCreator
     /** @param  array  $items  processed_items de PedidoPricingService. */
     public static function guardarItems(Pedido $pedido, array $items): void
     {
-        // Snapshot de la estación (cocina/barra) según la categoría del producto.
-        $barra = MenuCategoria::where('estacion', 'barra')->pluck('nombre')->all();
+        // Snapshot de la estación (cocina/barra): producto, tipo de bebida o categoría.
+        $estaciones = KdsService::estacionesDeProductos(array_column($items, 'producto_id'));
 
         foreach ($items as $item) {
-            $estacion = in_array($item['categoria_snapshot'] ?? null, $barra, true) ? 'barra' : 'cocina';
+            $estacion = $estaciones[$item['producto_id'] ?? 0] ?? 'cocina';
             PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente'] + $item);
         }
     }

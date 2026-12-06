@@ -28,6 +28,7 @@ class Producto extends Model
         'costo',
         'categoria',
         'bar_type',
+        'estacion',
         'ranking_points',
         'imagen',
         'disponible',

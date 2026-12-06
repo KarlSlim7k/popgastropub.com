@@ -70,6 +70,7 @@ class MenuController extends Controller
             'category' => 'required|string|max:100',
             'bar_type' => $validTypes !== '' ? 'nullable|string|in:' . $validTypes : 'nullable|string|max:100',
             'ranking_points' => 'nullable|integer|min:0',
+            'kitchenStation' => 'nullable|string|in:cocina,barra',
             'price' => 'required|numeric|min:0',
             'cost' => 'nullable|numeric|min:0',
             'stock' => 'nullable|integer|min:0|max:1000',
@@ -129,6 +130,7 @@ class MenuController extends Controller
             'category' => 'sometimes|string|max:100',
             'bar_type' => $validTypes !== '' ? 'nullable|string|in:' . $validTypes : 'nullable|string|max:100',
             'ranking_points' => 'nullable|integer|min:0',
+            'kitchenStation' => 'nullable|string|in:cocina,barra',
             'price' => 'sometimes|numeric|min:0',
             'cost' => 'nullable|numeric|min:0',
             'stock' => 'nullable|integer|min:0|max:1000',
@@ -179,6 +181,7 @@ class MenuController extends Controller
             'category' => $p->categoria,
             'bar_type' => $p->bar_type,
             'ranking_points' => $p->ranking_points ?? 0,
+            'kitchenStation' => $p->estacion,
             'price' => (float) $p->precio,
             'cost' => (float) $p->costo,
             'stock' => $p->stock,
@@ -214,6 +217,9 @@ class MenuController extends Controller
         }
         if ($request->has('bar_type')) {
             $map['bar_type'] = $request->input('bar_type');
+        }
+        if ($request->has('kitchenStation')) {
+            $map['estacion'] = $request->input('kitchenStation') ?: null;
         }
         if ($request->has('ranking_points')) {
             $map['ranking_points'] = $request->input('ranking_points');

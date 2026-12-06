@@ -119,25 +119,60 @@ class KdsService
     /** @return Collection<int, Producto> */
     public static function productos(string $estacion): Collection
     {
-        $categorias = MenuCategoria::where('estacion', $estacion)->pluck('nombre')->all();
+        $categorias = self::estacionesPorCategoria();
 
-        $query = Producto::query();
-        if ($estacion === 'cocina') {
-            // Sin categoría registrada, el producto se considera de cocina.
-            $barra = MenuCategoria::where('estacion', 'barra')->pluck('nombre')->all();
-            $query->where(fn ($q) => $q->whereNull('categoria')->orWhereNotIn('categoria', $barra));
-        } else {
-            $query->whereIn('categoria', $categorias);
-        }
-
-        return $query->orderBy('categoria')->orderBy('nombre')->get(['id', 'nombre', 'categoria', 'disponible']);
+        return Producto::orderBy('categoria')->orderBy('nombre')
+            ->get(['id', 'nombre', 'categoria', 'disponible', 'estacion', 'bar_type'])
+            ->filter(fn (Producto $p) => self::resolverEstacion($p, $categorias) === $estacion)
+            ->values();
     }
 
     public static function estacionDeProducto(Producto $producto): string
     {
-        $estacion = MenuCategoria::where('nombre', $producto->categoria)->value('estacion');
+        return self::resolverEstacion($producto, self::estacionesPorCategoria());
+    }
 
-        return $estacion === 'barra' ? 'barra' : 'cocina';
+    /**
+     * Estación de cada producto, por id. Un solo par de consultas para todo el pedido.
+     *
+     * @param  array<int>  $productoIds
+     * @return array<int, string>
+     */
+    public static function estacionesDeProductos(array $productoIds): array
+    {
+        $categorias = self::estacionesPorCategoria();
+
+        return Producto::withTrashed()->whereIn('id', array_filter(array_unique($productoIds)))
+            ->get(['id', 'categoria', 'estacion', 'bar_type'])
+            ->mapWithKeys(fn (Producto $p) => [$p->id => self::resolverEstacion($p, $categorias)])
+            ->all();
+    }
+
+    /**
+     * Orden de precedencia:
+     * 1. La estación fijada a mano en el producto (bebidas dentro de categorías de comida, p. ej. "Productos Nuevos").
+     * 2. Un producto con tipo de bebida (bar_type) va a barra.
+     * 3. La estación de su categoría.
+     * 4. Cocina.
+     *
+     * @param  array<string, string>  $categorias
+     */
+    private static function resolverEstacion(Producto $producto, array $categorias): string
+    {
+        if (in_array($producto->estacion, PedidoItem::ESTACIONES, true)) {
+            return $producto->estacion;
+        }
+        if (! empty($producto->bar_type)) {
+            return 'barra';
+        }
+
+        return ($categorias[$producto->categoria] ?? 'cocina') === 'barra' ? 'barra' : 'cocina';
+    }
+
+    /** @return array<string, string> nombre de categoría => estación */
+    private static function estacionesPorCategoria(): array
+    {
+        return MenuCategoria::pluck('estacion', 'nombre')->all();
     }
 
     /** @return bool true si el estado del pedido cambió */

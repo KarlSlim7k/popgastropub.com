@@ -31,6 +31,7 @@ interface MenuItem {
   category: string;
   bar_type: string | null;
   ranking_points: number;
+  kitchenStation?: "cocina" | "barra" | null;
   price: number;
   cost: number;
   stock: number;
@@ -87,6 +88,7 @@ export default function AdminGestionMenuPage() {
     category: "",
     bar_type: null,
     ranking_points: 0,
+    kitchenStation: null,
     price: 0,
     cost: 0,
     stock: 100,
@@ -149,6 +151,7 @@ export default function AdminGestionMenuPage() {
       category: defaultCat,
       bar_type: null,
       ranking_points: 0,
+      kitchenStation: null,
       price: 0,
       cost: 0,
       stock: 100,
@@ -695,6 +698,24 @@ export default function AdminGestionMenuPage() {
                     className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Estación en pantallas (cocina / barra)</label>
+                <select
+                  value={form.kitchenStation || ""}
+                  onChange={(e) =>
+                    setForm({ ...form, kitchenStation: (e.target.value || null) as MenuItem["kitchenStation"] })
+                  }
+                  className="w-full bg-pop-black border border-white/10 rounded-xl p-3 text-white focus:border-pop-gold outline-none"
+                >
+                  <option value="">Automática (según la categoría)</option>
+                  <option value="cocina">Cocina</option>
+                  <option value="barra">Barra</option>
+                </select>
+                <p className="text-[10px] text-gray-500">
+                  Úsala para bebidas que están en categorías de comida, como &quot;Productos Nuevos&quot;.
+                </p>
               </div>
 
               {/* Bar Stars fields only visible if category is Bar Stars */}

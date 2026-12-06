@@ -256,6 +256,47 @@ class KdsTest extends TestCase
         $this->assertSame(2, $p->itemsRelation()->where('estacion', 'barra')->count());
     }
 
+    public function test_bebida_en_categoria_de_comida_va_a_barra(): void
+    {
+        $kill = Producto::create(['nombre' => 'Kill Tamarind', 'categoria' => 'Sushi', 'precio' => 120, 'disponible' => true, 'orden_en_linea' => false, 'estacion' => 'barra']);
+        $coctel = Producto::create(['nombre' => 'Carajillo', 'categoria' => 'Sushi', 'precio' => 90, 'disponible' => true, 'orden_en_linea' => false, 'bar_type' => 'premium']);
+        $forzadoCocina = Producto::create(['nombre' => 'Michelada Preparada', 'categoria' => 'Bebidas', 'precio' => 80, 'disponible' => true, 'orden_en_linea' => false, 'estacion' => 'cocina']);
+
+        $resp = $this->actingAs($this->user('oficina'), 'sanctum')->postJson('/api/staff/pedidos', [
+            'canal_origen' => 'mesa',
+            'tipo_entrega' => 'mesa',
+            'mesa_id' => Mesa::firstOrFail()->id,
+            'items' => [
+                ['producto_id' => $kill->id, 'cantidad' => 1],
+                ['producto_id' => $coctel->id, 'cantidad' => 1],
+                ['producto_id' => $forzadoCocina->id, 'cantidad' => 1],
+            ],
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $p = Pedido::findOrFail($resp->json('pedido.id'));
+
+        $estaciones = $p->itemsRelation()->pluck('estacion', 'nombre_snapshot')->all();
+        $this->assertSame('barra', $estaciones['Kill Tamarind']);
+        $this->assertSame('barra', $estaciones['Carajillo']);
+        $this->assertSame('cocina', $estaciones['Michelada Preparada']);
+
+        $barra = array_column($this->actingAs($this->user('barra'), 'sanctum')->getJson('/api/kds/barra/productos')->assertOk()->json('data'), 'nombre');
+        $this->assertContains('Kill Tamarind', $barra);
+        $this->assertNotContains('Michelada Preparada', $barra);
+
+        $cocina = array_column($this->actingAs($this->user('cocina'), 'sanctum')->getJson('/api/kds/cocina/productos')->assertOk()->json('data'), 'nombre');
+        $this->assertNotContains('Kill Tamarind', $cocina);
+        $this->assertContains('Michelada Preparada', $cocina);
+    }
+
+    public function test_admin_guarda_estacion_del_producto(): void
+    {
+        $this->actingAs($this->user('admin'), 'sanctum')
+            ->putJson("/api/admin/menu/{$this->roll->id}", ['kitchenStation' => 'barra'])
+            ->assertSuccessful();
+        $this->assertSame('barra', $this->roll->fresh()->estacion);
+    }
+
     public function test_admin_puede_ambas_estaciones(): void
     {
         $p = $this->pedidoMesa();
