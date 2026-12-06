@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PorCobrarLista } from "@/components/cobro/PorCobrarLista";
 import { RequireRole, useAuth } from "@/lib/auth-provider";
 
 const BOTON = "flex min-h-24 w-full items-center justify-center rounded-xl px-6 text-xl font-black uppercase tracking-widest";
@@ -19,6 +20,7 @@ function PanelOficina() {
           Pedidos activos
         </Link>
       </div>
+      <PorCobrarLista />
       <button
         type="button"
         onClick={logout}

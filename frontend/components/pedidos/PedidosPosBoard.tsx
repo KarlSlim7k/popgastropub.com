@@ -6,6 +6,9 @@ import { fetchAPI, fetchWithAuth, openAuthenticatedFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
 import { normalizeRole } from "@/lib/auth-session";
 import { CANAL_LABELS } from "@/lib/canales";
+import { puedeCobrar } from "@/lib/cobro";
+import { CobroBadge } from "@/components/cobro/CobroBadge";
+import Link from "next/link";
 import { useOrderSoundAlert } from "./useOrderSoundAlert";
 import { ThermalTicket, ThermalOrder } from "./ThermalTicket";
 import { KioskPrintHelpModal } from "./KioskPrintHelpModal";
@@ -25,6 +28,8 @@ interface Pedido extends ThermalOrder {
   impresiones_count?: number;
   archivado_at?: string | null;
   canal_origen?: string;
+  cobrado_at?: string | null;
+  saldo?: number;
 }
 
 interface Counts {
@@ -50,6 +55,7 @@ export function PedidosPosBoard() {
   const { session } = useAuth();
   const token = session?.token;
   const isAdmin = normalizeRole(session?.user?.role) === "admin";
+  const mostrarCobro = puedeCobrar(session?.user?.role);
 
   const [activeTab, setActiveTab] = useState<
     "pendiente" | "en_cocina" | "por_entregar" | "historial_hoy" | "all" | "archivados"
@@ -64,6 +70,7 @@ export function PedidosPosBoard() {
     archivados: 0,
   });
   const [recepcionActiva, setRecepcionActiva] = useState(true);
+  const [cobroOficina, setCobroOficina] = useState(false);
   const [autoImprimir, setAutoImprimir] = useState(true);
   const [ticketWidthMm, setTicketWidthMm] = useState<58 | 80>(58);
   const [serverTime, setServerTime] = useState("");
@@ -108,6 +115,7 @@ export function PedidosPosBoard() {
         data: Pedido[];
         counts: Counts;
         recepcion_activa: boolean;
+        cobro_oficina?: boolean;
         server_time: string;
       }>(`/staff/pedidos?bucket=${activeTab}${query}`, token);
 
@@ -120,6 +128,7 @@ export function PedidosPosBoard() {
       setPedidos(Array.isArray(res.data) ? res.data : []);
       if (res.counts) setCounts(res.counts);
       if (typeof res.recepcion_activa === "boolean") setRecepcionActiva(res.recepcion_activa);
+      if (typeof res.cobro_oficina === "boolean") setCobroOficina(res.cobro_oficina);
       if (res.server_time) setServerTime(res.server_time);
     } catch {
       // silent polling error
@@ -378,6 +387,9 @@ export function PedidosPosBoard() {
                       >
                         {p.estado_label || p.estado.replace("_", " ")}
                       </span>
+                      {cobroOficina && p.estado !== "cancelado" && (
+                        <CobroBadge cobradoAt={p.cobrado_at} estadoPago={p.estado_pago} />
+                      )}
                       {p.canal_origen && (
                         <span className="rounded-md border border-[#F2C777] bg-[#732817] px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#F2C777]">
                           Canal: {CANAL_LABELS[p.canal_origen] ?? p.canal_origen}
@@ -513,6 +525,15 @@ export function PedidosPosBoard() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {cobroOficina && mostrarCobro && !p.cobrado_at && p.estado !== "cancelado" && (
+                      <Link
+                        href={`/oficina/cobro/${p.id}`}
+                        className="flex min-h-11 items-center gap-1.5 rounded-xl bg-[#F2C777] px-5 py-2 text-[11px] font-black uppercase tracking-widest text-[#0D0D0D] hover:bg-[#F2C894]"
+                      >
+                        <span className="material-symbols-outlined text-base" aria-hidden="true">payments</span>
+                        Cobrar
+                      </Link>
+                    )}
                     {p.estado === "pendiente" && (
                       <>
                         <select
