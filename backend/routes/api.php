@@ -32,7 +32,9 @@ use App\Http\Controllers\RecompensaController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\Staff\OficinaFacturaController;
 use App\Http\Controllers\Staff\OficinaPagoController;
+use App\Http\Controllers\Staff\OficinaResumenController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
 use App\Http\Controllers\Staff\StaffCapturaController;
 use App\Http\Controllers\Staff\StaffConfigController;
@@ -263,6 +265,22 @@ Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.cobrar', 't
         Route::get('/pedidos/{id}/pagos', [OficinaPagoController::class, 'index']);
         Route::post('/pedidos/{id}/pagos', [OficinaPagoController::class, 'store']);
     });
+
+/*
+|--------------------------------------------------------------------------
+| Panel de oficina (F4): resumen, alertas y facturas, por permiso
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full', 'throttle:admin-api'])->prefix('oficina')->group(function () {
+    Route::middleware('permission:estrategico.ver')->group(function () {
+        Route::get('/resumen', [OficinaResumenController::class, 'resumen']);
+        Route::get('/alertas', [OficinaResumenController::class, 'alertas']);
+    });
+    Route::get('/facturas', [OficinaFacturaController::class, 'index'])->middleware('permission:facturas.ver');
+    Route::get('/facturas/{id}', [OficinaFacturaController::class, 'show'])->middleware('permission:facturas.ver');
+    Route::patch('/facturas/{id}/enviada', [OficinaFacturaController::class, 'enviada'])->middleware('permission:facturas.marcar_enviada');
+});
 
 /*
 |--------------------------------------------------------------------------
