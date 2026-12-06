@@ -32,7 +32,11 @@ class ReciboPedidoPdf
             "Folio: {$pedido->folio}",
             "Fecha: {$fecha}",
             "Cliente: {$pedido->cliente_nombre}",
-            'Entrega: ' . ($pedido->tipo_entrega === 'domicilio' ? 'A domicilio' : 'Para recoger'),
+            'Entrega: ' . match ($pedido->tipo_entrega) {
+                'domicilio' => 'A domicilio',
+                'mesa' => 'En mesa',
+                default => 'Para recoger',
+            },
             "Método de pago: {$pedido->metodo_pago}",
             str_repeat('-', self::WIDTH),
         ];

@@ -95,6 +95,16 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('staff-pedidos', function (Request $request) {
+            $userId = $request->user()?->id ?? $request->ip();
+
+            return [
+                Limit::perMinute(40)
+                    ->by("{$userId}|{$request->ip()}")
+                    ->response(fn () => response()->json(['message' => 'Demasiados pedidos enviados. Espera un momento.'], 429)),
+            ];
+        });
+
         RateLimiter::for('pedidos-track', function (Request $request) {
             return [
                 Limit::perMinute(60)->by($request->ip()),

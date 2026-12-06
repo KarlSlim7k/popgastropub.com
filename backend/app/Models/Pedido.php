@@ -14,10 +14,14 @@ class Pedido extends Model
     /** Días para vincular a una cuenta un pedido hecho como invitado. */
     public const DIAS_PARA_RECLAMAR = 7;
 
+    /** Por dónde entró el pedido. */
+    public const CANALES = ['web', 'foodbooking', 'whatsapp', 'llamada', 'mostrador', 'mesa'];
+
     protected $table = 'pedidos';
 
     protected $attributes = [
         'items' => '[]',
+        'canal_origen' => 'web',
     ];
 
     protected $fillable = [
@@ -62,6 +66,11 @@ class Pedido extends Model
         'archivado_at',
         'notas',
         'items',
+        'canal_origen',
+        'mesa_id',
+        'capturado_por_user_id',
+        'mesero_id',
+        'idempotency_key',
     ];
 
     protected $casts = [
@@ -99,10 +108,28 @@ class Pedido extends Model
 
     public function esReclamable(): bool
     {
+        // En mesa los puntos se dan con el QR del ticket de consumo: reclamar además duplicaría.
         return $this->user_id === null
+            && $this->tipo_entrega !== 'mesa'
             && $this->estado !== 'cancelado'
             && $this->created_at !== null
             && $this->created_at->greaterThan(now()->subDays(self::DIAS_PARA_RECLAMAR));
+    }
+
+    public function trackingUrl(): string
+    {
+        return rtrim((string) config('app.frontend_url', 'https://popgastropub.com'), '/')
+            . "/pedido/{$this->folio}?t={$this->tracking_token}";
+    }
+
+    public function mesa()
+    {
+        return $this->belongsTo(Mesa::class);
+    }
+
+    public function mesero()
+    {
+        return $this->belongsTo(Mesero::class)->withTrashed();
     }
 
     public function user()

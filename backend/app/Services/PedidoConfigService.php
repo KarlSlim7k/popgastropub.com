@@ -16,6 +16,7 @@ class PedidoConfigService
 
         $defaults = [
             'recepcion_activa' => 'true',
+            'captura_personal' => 'false',
             'mensaje_pausa' => 'Por alta demanda en cocina hemos pausado temporalmente los pedidos en línea.',
             'tiempo_estimado_domicilio_min' => '40',
             'tiempo_estimado_recoger_min' => '20',

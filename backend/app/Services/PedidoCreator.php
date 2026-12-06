@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\PedidoStatusLog;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -16,11 +17,20 @@ class PedidoCreator
      *
      * @param  array  $datos  Datos ya validados del pedido.
      * @param  array  $pricing  Resultado de PedidoPricingService::calculate().
+     * @param  ?User  $capturadoPor  Personal que captura: el pedido nace confirmado.
      * @return array{pedido: Pedido, tracking_token: string}
      */
-    public static function create(array $datos, array $pricing, ?\App\Models\User $user, ?string $comprobantePath = null): array
+    public static function create(
+        array $datos,
+        array $pricing,
+        ?User $user,
+        ?string $comprobantePath = null,
+        ?User $capturadoPor = null
+    ): array
     {
-        return DB::transaction(function () use ($datos, $pricing, $user, $comprobantePath) {
+        return DB::transaction(function () use ($datos, $pricing, $user, $comprobantePath, $capturadoPor) {
+            $estado = $capturadoPor ? 'confirmado' : 'pendiente';
+
             $folio = 'POP-' . strtoupper(Str::random(6));
             while (Pedido::where('folio', $folio)->exists()) {
                 $folio = 'POP-' . strtoupper(Str::random(6));
@@ -40,7 +50,7 @@ class PedidoCreator
                 'tracking_token' => $trackingToken,
                 'tipo_entrega' => $tipoEntrega,
                 'cliente_nombre' => $datos['cliente_nombre'],
-                'cliente_telefono' => $datos['cliente_telefono'],
+                'cliente_telefono' => $datos['cliente_telefono'] ?? null,
                 'cliente_email' => $datos['cliente_email'] ?? $user?->email,
                 'zona_id' => $datos['zona_id'] ?? null,
                 'zona_nombre' => $pricing['zona_nombre'],
@@ -58,7 +68,13 @@ class PedidoCreator
                 'comprobante_path' => $comprobantePath,
                 'transferencia_referencia' => $datos['transferencia_referencia'] ?? null,
                 'tiempo_estimado_min' => $tiempoEstimado,
-                'estado' => 'pendiente',
+                'estado' => $estado,
+                'confirmado_at' => $capturadoPor ? now() : null,
+                'canal_origen' => $datos['canal_origen'] ?? 'web',
+                'mesa_id' => $datos['mesa_id'] ?? null,
+                'mesero_id' => $datos['mesero_id'] ?? null,
+                'capturado_por_user_id' => $capturadoPor?->id,
+                'idempotency_key' => $datos['idempotency_key'] ?? null,
                 'notas' => $datos['notas'] ?? null,
                 'items' => $pricing['processed_items'],
             ]);
@@ -67,10 +83,12 @@ class PedidoCreator
 
             PedidoStatusLog::create([
                 'pedido_id' => $pedido->id,
-                'changed_by' => $user?->id,
+                'changed_by' => ($capturadoPor ?? $user)?->id,
                 'from_status' => null,
-                'to_status' => 'pendiente',
-                'comentario' => 'Pedido en línea creado por el cliente.',
+                'to_status' => $estado,
+                'comentario' => $capturadoPor
+                    ? 'Pedido capturado por ' . $capturadoPor->name . '.'
+                    : 'Pedido en línea creado por el cliente.',
             ]);
 
             return [

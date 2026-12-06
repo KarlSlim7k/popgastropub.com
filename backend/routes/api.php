@@ -33,6 +33,7 @@ use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
+use App\Http\Controllers\Staff\StaffCapturaController;
 use App\Http\Controllers\Staff\StaffConfigController;
 use App\Http\Controllers\Staff\StaffDashboardController;
 use App\Http\Controllers\Staff\StaffMenuController;
@@ -205,15 +206,6 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:mesero,admin', 'throttle:
     Route::patch('/menu/{id}/orden-en-linea', [StaffMenuController::class, 'toggleOrdenEnLinea']);
     Route::get('/mi-ranking', [StaffRankingController::class, 'miRanking']);
 
-    // Staff Pedidos (POS / Cocina / Reparto)
-    Route::get('/pedidos', [StaffPedidoController::class, 'index']);
-    Route::get('/pedidos/poll', [StaffPedidoController::class, 'poll']);
-    Route::patch('/pedidos/recepcion', [StaffPedidoController::class, 'toggleRecepcion']);
-    Route::get('/pedidos/{id}', [StaffPedidoController::class, 'show']);
-    Route::get('/pedidos/{id}/comprobante', [StaffPedidoController::class, 'comprobante']);
-    Route::patch('/pedidos/{id}/validar-pago', [StaffPedidoController::class, 'validarPago']);
-    Route::patch('/pedidos/{id}/status', [StaffPedidoController::class, 'updateStatus']);
-    Route::post('/pedidos/{id}/impreso', [StaffPedidoController::class, 'impreso']);
     Route::get('/configuracion', [StaffConfigController::class, 'index']);
     Route::put('/configuracion', [StaffConfigController::class, 'update']);
     Route::post('/tickets/validate', [TicketGeneratorController::class, 'validar']);
@@ -224,6 +216,39 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:mesero,admin', 'throttle:
     Route::get('/notificaciones', [StaffNotificationController::class, 'index']);
     Route::get('/notificaciones/count', [StaffNotificationController::class, 'unreadCount']);
     Route::post('/notificaciones/read', [StaffNotificationController::class, 'markRead']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Pedidos de personal (por permiso, ver config/permissions.php)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full'])->prefix('staff')->group(function () {
+    // Captura
+    Route::get('/catalogo-interno', [StaffCapturaController::class, 'catalogo'])
+        ->middleware(['permission:pedidos.capturar', 'throttle:admin-api']);
+    Route::post('/pedidos', [StaffCapturaController::class, 'store'])
+        ->middleware(['permission:pedidos.capturar', 'throttle:staff-pedidos']);
+    Route::post('/pedidos/{id}/items', [StaffCapturaController::class, 'agregarItems'])
+        ->middleware(['permission:pedidos.agregar_items', 'throttle:staff-pedidos']);
+
+    // Tablero POS / Cocina / Reparto
+    Route::middleware('throttle:admin-api')->group(function () {
+        Route::middleware('permission:pedidos.ver_tablero')->group(function () {
+            Route::get('/pedidos', [StaffPedidoController::class, 'index']);
+            Route::get('/pedidos/poll', [StaffPedidoController::class, 'poll']);
+            Route::get('/pedidos/{id}', [StaffPedidoController::class, 'show']);
+            Route::get('/pedidos/{id}/comprobante', [StaffPedidoController::class, 'comprobante']);
+            Route::post('/pedidos/{id}/impreso', [StaffPedidoController::class, 'impreso']);
+        });
+        Route::patch('/pedidos/recepcion', [StaffPedidoController::class, 'toggleRecepcion'])
+            ->middleware('permission:recepcion.pausar');
+        Route::patch('/pedidos/{id}/validar-pago', [StaffPedidoController::class, 'validarPago'])
+            ->middleware('permission:pedidos.validar_spei');
+        Route::patch('/pedidos/{id}/status', [StaffPedidoController::class, 'updateStatus'])
+            ->middleware('permission:pedidos.cambiar_estado');
+    });
 });
 
 /*

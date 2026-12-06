@@ -7,6 +7,30 @@ use Illuminate\Validation\ValidationException;
 
 class PedidoPricingService
 {
+    /** Forma de un producto en los catálogos de pedidos (web e interno). */
+    public static function catalogoItem(Producto $p): array
+    {
+        $precioEfectivo = ($p->tiene_promo && $p->precio_promo !== null && (float) $p->precio_promo > 0)
+            ? (float) $p->precio_promo
+            : (float) $p->precio;
+
+        return [
+            'id' => $p->id,
+            'nombre' => $p->nombre,
+            'descripcion' => $p->descripcion,
+            'categoria' => $p->categoria,
+            'precio' => (float) $p->precio,
+            'tiene_promo' => (bool) $p->tiene_promo,
+            'precio_promo' => $p->precio_promo !== null ? (float) $p->precio_promo : null,
+            'precio_efectivo' => $precioEfectivo,
+            'imagen' => $p->imagen,
+            'destacado' => (bool) $p->destacado,
+            'alergenos' => $p->alergenos ?? [],
+            'tiempo_preparacion_min' => $p->tiempo_preparacion_min,
+            'grupos_opciones' => self::normalizeOptionGroups($p->grupos_opciones ?? []),
+        ];
+    }
+
     public static function normalizeOptionGroups(mixed $groups): array
     {
         if (! is_array($groups)) {
@@ -58,7 +82,10 @@ class PedidoPricingService
         return $normalized;
     }
 
-    public static function calculate(array $itemsInput, string $tipoEntrega, ?string $zonaId, string $metodoPago, ?float $pagoCon): array
+    /**
+     * @param  bool  $interno  Captura por personal: admite productos disponibles que no se venden en línea.
+     */
+    public static function calculate(array $itemsInput, string $tipoEntrega, ?string $zonaId, string $metodoPago, ?float $pagoCon, bool $interno = false): array
     {
         $config = PedidoConfigService::getGroup();
         $zonas = $config['zonas_envio'] ?? [];
@@ -87,9 +114,10 @@ class PedidoPricingService
             $cantidad = max(1, (int) ($rawItem['cantidad'] ?? 1));
 
             $producto = Producto::find($productoId);
-            if (! $producto || ! $producto->disponible || ! $producto->orden_en_linea || $producto->categoria === 'JUEGOS') {
+            if (! $producto || ! $producto->disponible || (! $interno && ! $producto->orden_en_linea) || $producto->categoria === 'JUEGOS') {
                 $nombreProd = $producto ? $producto->nombre : "ID {$productoId}";
-                throw ValidationException::withMessages(['items' => ["El producto '{$nombreProd}' no está disponible para ordenar en línea."]]);
+                $motivo = $interno ? 'no está disponible' : 'no está disponible para ordenar en línea';
+                throw ValidationException::withMessages(['items' => ["El producto '{$nombreProd}' {$motivo}."]]);
             }
 
             $precioBase = ($producto->tiene_promo && $producto->precio_promo !== null && (float) $producto->precio_promo > 0)

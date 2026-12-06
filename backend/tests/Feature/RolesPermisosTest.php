@@ -141,8 +141,8 @@ class RolesPermisosTest extends TestCase
     }
 
     /**
-     * Todas las rutas de staff, ranking y admin conservan el acceso previo a F1:
-     * mesero y admin igual que antes; los roles nuevos no entran todavía.
+     * Las rutas de staff, ranking y admin conservan el acceso previo a F1,
+     * salvo pedidos (F2), que se rigen por permiso e incluyen a oficina.
      */
     #[DataProvider('rolProvider')]
     public function test_matriz_rol_endpoint_staff_y_admin(string $role): void
@@ -166,6 +166,7 @@ class RolesPermisosTest extends TestCase
             $permitidos = match (true) {
                 str_starts_with($uri, 'api/admin/') => ['admin'],
                 $uri === 'api/ranking/points' => ['mesero'],
+                str_starts_with($uri, 'api/staff/pedidos'), $uri === 'api/staff/catalogo-interno' => ['mesero', 'oficina', 'admin'],
                 str_starts_with($uri, 'api/staff/'), str_starts_with($uri, 'api/ranking') => ['mesero', 'admin'],
                 default => null,
             };

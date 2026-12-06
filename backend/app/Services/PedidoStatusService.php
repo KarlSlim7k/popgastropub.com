@@ -105,6 +105,12 @@ class PedidoStatusService
             ]);
         }
 
+        if ($nuevoEstado === 'en_camino' && $pedido->tipo_entrega === 'mesa') {
+            throw ValidationException::withMessages([
+                'estado' => ['Un pedido de mesa no puede marcarse como en camino.'],
+            ]);
+        }
+
         if (in_array($nuevoEstado, ['en_camino', 'entregado'], true) && $pedido->metodo_pago === 'transferencia' && $pedido->pago_validado_at === null) {
             throw ValidationException::withMessages([
                 'estado' => ['No se puede avanzar el pedido con pago por transferencia sin antes validar el comprobante de pago.'],

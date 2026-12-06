@@ -14,7 +14,11 @@ class PedidoNotificationService
 {
     public static function notifyNewOrder(Pedido $pedido): void
     {
-        $tipoLabel = $pedido->tipo_entrega === 'domicilio' ? 'A domicilio' : 'Para recoger';
+        $tipoLabel = match ($pedido->tipo_entrega) {
+            'domicilio' => 'A domicilio',
+            'mesa' => 'En mesa',
+            default => 'Para recoger',
+        };
         $title = 'Nuevo Pedido #' . ($pedido->folio ?? $pedido->id);
         $body = sprintf('%s · Total: $%s MXN', $tipoLabel, number_format((float) $pedido->total, 2));
 

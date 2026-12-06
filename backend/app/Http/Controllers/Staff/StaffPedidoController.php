@@ -31,7 +31,7 @@ class StaffPedidoController extends Controller
             ]);
         }
 
-        $query = Pedido::with(['itemsRelation', 'validatorUser']);
+        $query = Pedido::with(['itemsRelation', 'validatorUser', 'mesa', 'mesero']);
 
         $filter = (string) ($request->input('bucket') ?: $request->input('estado') ?: '');
 
@@ -111,7 +111,7 @@ class StaffPedidoController extends Controller
     public function poll(Request $request)
     {
         $since = $request->query('since');
-        $query = Pedido::with(['itemsRelation']);
+        $query = Pedido::with(['itemsRelation', 'mesa', 'mesero']);
 
         if ($since) {
             $query->where('updated_at', '>', Carbon::parse($since));

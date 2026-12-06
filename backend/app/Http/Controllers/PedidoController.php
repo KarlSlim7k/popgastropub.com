@@ -40,27 +40,7 @@ class PedidoController extends Controller
             $productosQuery->whereNotIn('categoria', $hiddenCategoryNames);
         }
 
-        $productos = $productosQuery->get()->map(function ($p) {
-            $precioEfectivo = ($p->tiene_promo && $p->precio_promo !== null && (float) $p->precio_promo > 0)
-                ? (float) $p->precio_promo
-                : (float) $p->precio;
-
-            return [
-                'id' => $p->id,
-                'nombre' => $p->nombre,
-                'descripcion' => $p->descripcion,
-                'categoria' => $p->categoria,
-                'precio' => (float) $p->precio,
-                'tiene_promo' => (bool) $p->tiene_promo,
-                'precio_promo' => $p->precio_promo !== null ? (float) $p->precio_promo : null,
-                'precio_efectivo' => $precioEfectivo,
-                'imagen' => $p->imagen,
-                'destacado' => (bool) $p->destacado,
-                'alergenos' => $p->alergenos ?? [],
-                'tiempo_preparacion_min' => $p->tiempo_preparacion_min,
-                'grupos_opciones' => PedidoPricingService::normalizeOptionGroups($p->grupos_opciones ?? []),
-            ];
-        });
+        $productos = $productosQuery->get()->map(fn (Producto $p) => PedidoPricingService::catalogoItem($p));
 
         if ($categorias->isEmpty()) {
             $categorias = $productos->pluck('categoria')->unique()->values()->map(function ($nombre, $idx) {
@@ -191,14 +171,11 @@ class PedidoController extends Controller
 
         PedidoNotificationService::notifyNewOrder($result['pedido']);
 
-        $frontendBase = rtrim((string) config('app.frontend_url', 'https://popgastropub.com'), '/');
-        $trackingUrl = $frontendBase . '/pedido/' . $result['pedido']->folio . '?t=' . $result['tracking_token'];
-
         return response()->json([
             'message' => 'Pedido creado exitosamente.',
             'pedido' => new PedidoResource($result['pedido']),
             'tracking_token' => $result['tracking_token'],
-            'tracking_url' => $trackingUrl,
+            'tracking_url' => $result['pedido']->trackingUrl(),
         ], 201);
     }
 
