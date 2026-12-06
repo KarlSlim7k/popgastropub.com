@@ -89,6 +89,13 @@ class PedidoResource extends JsonResource
             'total' => (float) $this->total,
             'pago_con' => $this->pago_con !== null ? (float) $this->pago_con : null,
             'cambio' => $this->cambio !== null ? (float) $this->cambio : null,
+            'cobrado_at' => $this->cobrado_at?->toIso8601String(),
+            // Montos de caja: solo para personal de tablero.
+            'saldo' => $this->when($request->user()?->hasPermission('pedidos.ver_tablero'), fn () => $this->resource->saldo()),
+            'pagos' => $this->when(
+                $request->user()?->hasPermission('pedidos.ver_tablero') && $this->resource->relationLoaded('pagos'),
+                fn () => PagoResource::collection($this->pagos)->resolve()
+            ),
             'tiene_comprobante' => ! empty($this->comprobante_path),
             'transferencia_referencia' => $this->transferencia_referencia,
             'pago_validado_at' => $this->pago_validado_at?->toIso8601String(),

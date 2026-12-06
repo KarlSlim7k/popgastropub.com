@@ -41,7 +41,7 @@ class PedidoStatusService
                 return ['pedido' => $pedido, 'cambiado' => false];
             }
 
-            self::validar($pedido, $nuevoEstado, $datos);
+            self::validar($pedido, $nuevoEstado, $datos, $user);
 
             $updateData = ['estado' => $nuevoEstado];
             if (isset($datos['tiempo_estimado_min'])) {
@@ -49,6 +49,8 @@ class PedidoStatusService
             }
 
             $now = now();
+            // H6: con cobro_oficina, "pagado" lo marca solo PagoService; entregar ya no lo toca.
+            $cobroOficina = PedidoConfigService::cobroOficinaActivo();
             match ($nuevoEstado) {
                 'confirmado' => $updateData['confirmado_at'] = $pedido->confirmado_at ?? $now,
                 'en_preparacion' => $updateData['en_preparacion_at'] = $pedido->en_preparacion_at ?? $now,
@@ -56,7 +58,7 @@ class PedidoStatusService
                 'en_camino' => $updateData['en_camino_at'] = $pedido->en_camino_at ?? $now,
                 'entregado' => [
                     $updateData['entregado_at'] = $pedido->entregado_at ?? $now,
-                    $updateData['estado_pago'] = 'pagado',
+                    ! $cobroOficina ? $updateData['estado_pago'] = 'pagado' : null,
                 ],
                 'cancelado' => [
                     $updateData['cancelado_at'] = $pedido->cancelado_at ?? $now,
@@ -83,14 +85,17 @@ class PedidoStatusService
                         Producto::where('id', $item->producto_id)->increment('pedidos_count', max(1, (int) $item->cantidad));
                     }
                 }
-                app(PuntosService::class)->asignarPuntosPorPedido($pedido);
+                // Con cobro_oficina los puntos los acredita el listener de PedidoCobrado.
+                if (! $cobroOficina) {
+                    app(PuntosService::class)->asignarPuntosPorPedido($pedido);
+                }
             }
 
             return ['pedido' => $pedido, 'cambiado' => true];
         });
     }
 
-    private static function validar(Pedido $pedido, string $nuevoEstado, array $datos): void
+    private static function validar(Pedido $pedido, string $nuevoEstado, array $datos, User $user): void
     {
         $allowed = self::TRANSITIONS[$pedido->estado] ?? [];
         if (! in_array($nuevoEstado, $allowed, true)) {
@@ -115,6 +120,13 @@ class PedidoStatusService
             throw ValidationException::withMessages([
                 'estado' => ['No se puede avanzar el pedido con pago por transferencia sin antes validar el comprobante de pago.'],
             ]);
+        }
+
+        // Cancelar con pagos vigentes implica un reembolso: solo quien tenga el permiso.
+        if ($nuevoEstado === 'cancelado'
+            && ! $user->hasPermission('pedidos.cancelar_cobrado')
+            && $pedido->pagos()->whereNull('anulado_at')->exists()) {
+            abort(403, 'Solo un administrador puede cancelar un pedido que ya tiene pagos.');
         }
 
         if ($nuevoEstado === 'cancelado' && empty(trim((string) ($datos['motivo_cancelacion'] ?? '')))) {

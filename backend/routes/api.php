@@ -32,6 +32,7 @@ use App\Http\Controllers\RecompensaController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\Staff\OficinaPagoController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
 use App\Http\Controllers\Staff\StaffCapturaController;
 use App\Http\Controllers\Staff\StaffConfigController;
@@ -253,6 +254,18 @@ Route::middleware(['auth:sanctum', 'token.full'])->prefix('staff')->group(functi
 
 /*
 |--------------------------------------------------------------------------
+| Cobro (oficina y admin, por permiso)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.cobrar', 'throttle:admin-api'])
+    ->prefix('oficina')->group(function () {
+        Route::get('/pedidos/{id}/pagos', [OficinaPagoController::class, 'index']);
+        Route::post('/pedidos/{id}/pagos', [OficinaPagoController::class, 'store']);
+    });
+
+/*
+|--------------------------------------------------------------------------
 | Admin Routes (admin role)
 |--------------------------------------------------------------------------
 */
@@ -274,6 +287,9 @@ Route::middleware(['auth:sanctum', 'token.full', 'role:admin', 'throttle:admin-a
     // Pedidos: archivar / eliminar (solo admin)
     Route::patch('/pedidos/{id}/archivar', [StaffPedidoController::class, 'archivar']);
     Route::delete('/pedidos/{id}', [StaffPedidoController::class, 'destroy']);
+
+    // Anular un pago (reabre el saldo; los puntos ya acreditados no se revierten)
+    Route::patch('/pagos/{id}/anular', [OficinaPagoController::class, 'anular']);
 
     // Puntos POP
     Route::get('/puntos/stats', [PuntosController::class, 'stats']);

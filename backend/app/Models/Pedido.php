@@ -71,6 +71,8 @@ class Pedido extends Model
         'capturado_por_user_id',
         'mesero_id',
         'idempotency_key',
+        'cobrado_at',
+        'cobrado_por_user_id',
     ];
 
     protected $casts = [
@@ -94,6 +96,7 @@ class Pedido extends Model
         'cancelado_at' => 'datetime',
         'impreso_at' => 'datetime',
         'archivado_at' => 'datetime',
+        'cobrado_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -145,6 +148,21 @@ class Pedido extends Model
     public function itemsRelation()
     {
         return $this->hasMany(PedidoItem::class, 'pedido_id');
+    }
+
+    public function pagos()
+    {
+        return $this->hasMany(Pago::class, 'pedido_id');
+    }
+
+    /** Total menos los pagos vigentes (no anulados). Nunca negativo. */
+    public function saldo(): float
+    {
+        $pagado = $this->relationLoaded('pagos')
+            ? $this->pagos->whereNull('anulado_at')->sum(fn ($p) => (float) $p->monto)
+            : (float) $this->pagos()->whereNull('anulado_at')->sum('monto');
+
+        return max(0.0, round((float) $this->total - (float) $pagado, 2));
     }
 
     public function statusLogs()

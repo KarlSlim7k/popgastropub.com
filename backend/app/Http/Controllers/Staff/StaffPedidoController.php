@@ -7,6 +7,7 @@ use App\Http\Resources\PedidoResource;
 use App\Models\Pedido;
 use App\Models\PedidoStatusLog;
 use App\Models\Setting;
+use App\Services\PagoService;
 use App\Services\PedidoConfigService;
 use App\Services\PedidoNotificationService;
 use App\Services\PedidoStatusService;
@@ -31,7 +32,7 @@ class StaffPedidoController extends Controller
             ]);
         }
 
-        $query = Pedido::with(['itemsRelation', 'validatorUser', 'mesa', 'mesero']);
+        $query = Pedido::with(['itemsRelation', 'validatorUser', 'mesa', 'mesero', 'pagos']);
 
         $filter = (string) ($request->input('bucket') ?: $request->input('estado') ?: '');
 
@@ -104,6 +105,7 @@ class StaffPedidoController extends Controller
             ],
             'counts' => $counts,
             'recepcion_activa' => $recepcionActiva,
+            'cobro_oficina' => PedidoConfigService::cobroOficinaActivo(),
             'server_time' => now()->toIso8601String(),
         ]);
     }
@@ -111,7 +113,7 @@ class StaffPedidoController extends Controller
     public function poll(Request $request)
     {
         $since = $request->query('since');
-        $query = Pedido::with(['itemsRelation', 'mesa', 'mesero']);
+        $query = Pedido::with(['itemsRelation', 'mesa', 'mesero', 'pagos']);
 
         if ($since) {
             $query->where('updated_at', '>', Carbon::parse($since));
@@ -153,7 +155,7 @@ class StaffPedidoController extends Controller
 
     public function show(int $id)
     {
-        $pedido = Pedido::with(['itemsRelation', 'statusLogs.user', 'validatorUser'])->findOrFail($id);
+        $pedido = Pedido::with(['itemsRelation', 'statusLogs.user', 'validatorUser', 'pagos.registradoPor'])->findOrFail($id);
 
         return response()->json([
             'pedido' => new PedidoResource($pedido),
@@ -179,6 +181,11 @@ class StaffPedidoController extends Controller
             'referencia' => 'nullable|string|max:100',
         ]);
 
+        // Con cobro_oficina, validar SPEI es registrar un pago de transferencia por el saldo.
+        if (PedidoConfigService::cobroOficinaActivo()) {
+            return $this->validarPagoConPago($pedido, $user, $validated['referencia'] ?? null);
+        }
+
         $pedido->update([
             'pago_validado_at' => $pedido->pago_validado_at ?? now(),
             'pago_validado_por' => $user->id,
@@ -197,6 +204,30 @@ class StaffPedidoController extends Controller
         return response()->json([
             'message' => 'Pago validado exitosamente.',
             'pedido' => new PedidoResource($pedido->fresh(['itemsRelation', 'statusLogs'])),
+        ]);
+    }
+
+    private function validarPagoConPago(Pedido $pedido, $user, ?string $referencia)
+    {
+        $referencia = $referencia ?: $pedido->transferencia_referencia;
+
+        if ($pedido->cobrado_at !== null || $pedido->saldo() <= 0) {
+            // Ya estaba cobrado por otra vía: solo se marca el comprobante como validado.
+            $pedido->update(['pago_validado_at' => $pedido->pago_validado_at ?? now(), 'pago_validado_por' => $pedido->pago_validado_por ?? $user->id]);
+        } else {
+            // Un pago de SPEI por intento: dos clics simultáneos comparten clave y no duplican.
+            $intento = $pedido->pagos()->where('metodo', 'transferencia')->count() + 1;
+            PagoService::registrar($pedido, [
+                'metodo' => 'transferencia',
+                'monto' => $pedido->saldo(),
+                'referencia' => $referencia ?: 'SPEI ' . $pedido->folio,
+                'idempotency_key' => 'spei-' . $pedido->id . '-' . $intento,
+            ], $user);
+        }
+
+        return response()->json([
+            'message' => 'Pago validado exitosamente.',
+            'pedido' => new PedidoResource($pedido->fresh(['itemsRelation', 'statusLogs', 'pagos'])),
         ]);
     }
 
@@ -249,6 +280,13 @@ class StaffPedidoController extends Controller
     {
         $pedido = Pedido::findOrFail($id);
         $this->assertFinalizado($pedido);
+
+        // Los pagos son registro contable: el pedido solo se puede archivar (la FK también lo impide).
+        if ($pedido->pagos()->exists()) {
+            throw ValidationException::withMessages([
+                'pedido' => ['Este pedido tiene pagos registrados: no se puede eliminar, solo archivar.'],
+            ]);
+        }
 
         $comprobante = $pedido->comprobante_path;
         // Ítems e historial se borran en cascada. Los POP Points ya acreditados se conservan.

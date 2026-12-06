@@ -17,6 +17,7 @@ class PedidoConfigService
         $defaults = [
             'recepcion_activa' => 'true',
             'captura_personal' => 'false',
+            'cobro_oficina' => 'false',
             'mensaje_pausa' => 'Por alta demanda en cocina hemos pausado temporalmente los pedidos en línea.',
             'tiempo_estimado_domicilio_min' => '40',
             'tiempo_estimado_recoger_min' => '20',
@@ -85,6 +86,12 @@ class PedidoConfigService
         }
 
         return $merged;
+    }
+
+    /** Bandera cobro_oficina: los pagos se registran en caja y "pagado" ya no depende de entregar. */
+    public static function cobroOficinaActivo(): bool
+    {
+        return filter_var(self::getGroup()['cobro_oficina'] ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 
     public static function get(string $key, $default = null)
