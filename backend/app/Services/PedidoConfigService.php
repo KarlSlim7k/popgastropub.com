@@ -18,6 +18,7 @@ class PedidoConfigService
             'recepcion_activa' => 'true',
             'captura_personal' => 'false',
             'cobro_oficina' => 'false',
+            'alerta_por_cobrar_min' => '30',
             'mensaje_pausa' => 'Por alta demanda en cocina hemos pausado temporalmente los pedidos en línea.',
             'tiempo_estimado_domicilio_min' => '40',
             'tiempo_estimado_recoger_min' => '20',
@@ -92,6 +93,14 @@ class PedidoConfigService
     public static function cobroOficinaActivo(): bool
     {
         return filter_var(self::getGroup()['cobro_oficina'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Minutos que un pedido puede esperar su cobro antes de avisar a oficina. */
+    public static function alertaPorCobrarMin(): int
+    {
+        $min = (int) (self::getGroup()['alerta_por_cobrar_min'] ?? 30);
+
+        return $min > 0 ? $min : 30;
     }
 
     public static function get(string $key, $default = null)
