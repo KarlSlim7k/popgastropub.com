@@ -6,7 +6,9 @@ import { fetchAPI } from "@/lib/api";
 import { CANAL_LABELS } from "@/lib/canales";
 import { ThermalTicket, type ThermalOrder } from "./ThermalTicket";
 
-export type EstacionComanda = "cocina" | "barra";
+export type EstacionComanda = "cocina" | "barra" | "barra2";
+
+const ETIQUETA: Record<EstacionComanda, string> = { cocina: "cocina", barra: "barra 1", barra2: "barra 2" };
 
 export interface ComandaEstado {
   estacion: EstacionComanda;
@@ -125,7 +127,7 @@ export function BotonesComanda({
   comandas: ComandaEstado[];
   imprimir: ReturnType<typeof useComandas>["imprimir"];
 }) {
-  const estaciones = (["cocina", "barra"] as const).filter((e) => comandas.some((c) => c.estacion === e));
+  const estaciones = (["cocina", "barra", "barra2"] as const).filter((e) => comandas.some((c) => c.estacion === e));
 
   return (
     <>
@@ -141,7 +143,7 @@ export function BotonesComanda({
               imprimir(pedidoId, pendientes.length ? pendientes.map((c) => ({ estacion, ronda: c.ronda })) : [{ estacion }])
             }
           >
-            Imprimir comanda {estacion}
+            Imprimir comanda {ETIQUETA[estacion]}
           </button>
         );
       })}

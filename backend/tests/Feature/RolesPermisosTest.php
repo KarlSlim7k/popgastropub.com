@@ -48,6 +48,7 @@ class RolesPermisosTest extends TestCase
         'pedidos.eliminar' => ['admin'],
         'kds.cocina' => ['cocina', 'admin'],
         'kds.barra' => ['barra', 'admin'],
+        'kds.barra2' => ['barra', 'admin'],
         'menu.toggle_86' => ['mesero', 'cocina', 'barra', 'admin'],
         'ranking.ver' => ['mesero', 'oficina', 'admin'],
         'ranking.dar_puntos' => ['mesero'],

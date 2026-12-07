@@ -13,7 +13,8 @@ class PedidoItem extends Model
 
     protected $table = 'pedido_items';
 
-    public const ESTACIONES = ['cocina', 'barra'];
+    /** barra = Barra 1 (mixología, Bar Stars); barra2 = Barra 2 (bebidas calientes). */
+    public const ESTACIONES = ['cocina', 'barra', 'barra2'];
 
     public const ESTADOS_KDS = ['pendiente', 'preparando', 'listo'];
 

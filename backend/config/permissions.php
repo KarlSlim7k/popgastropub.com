@@ -54,6 +54,7 @@ return [
 
         'barra' => [
             'kds.barra',
+            'kds.barra2',
             'menu.toggle_86', // solo productos de su estación
         ],
 
@@ -73,6 +74,7 @@ return [
             'pedidos.eliminar',
             'kds.cocina', // solo lectura
             'kds.barra', // solo lectura
+            'kds.barra2', // solo lectura
             'menu.toggle_86',
             'ranking.ver',
             'estrategico.ver',

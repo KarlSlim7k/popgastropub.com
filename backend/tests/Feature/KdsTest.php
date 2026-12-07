@@ -297,6 +297,35 @@ class KdsTest extends TestCase
         $this->assertSame('barra', $this->roll->fresh()->estacion);
     }
 
+    public function test_bebidas_calientes_van_a_barra2(): void
+    {
+        MenuCategoria::updateOrCreate(['slug' => 'calientes'], ['nombre' => 'Bebidas calientes', 'orden' => 3, 'activa' => true, 'estacion' => 'barra2']);
+        $cafe = Producto::create(['nombre' => 'Capuchino', 'categoria' => 'Bebidas calientes', 'precio' => 50, 'disponible' => true, 'orden_en_linea' => false]);
+
+        $resp = $this->actingAs($this->user('oficina'), 'sanctum')->postJson('/api/staff/pedidos', [
+            'canal_origen' => 'mesa',
+            'tipo_entrega' => 'mesa',
+            'mesa_id' => Mesa::firstOrFail()->id,
+            'items' => [
+                ['producto_id' => $cafe->id, 'cantidad' => 1],
+                ['producto_id' => $this->cerveza->id, 'cantidad' => 1],
+            ],
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $p = Pedido::findOrFail($resp->json('pedido.id'));
+
+        $this->assertSame('Capuchino', $this->item($p, 'barra2')->nombre_snapshot);
+        $this->assertSame('Cerveza', $this->item($p, 'barra')->nombre_snapshot);
+
+        $barra = $this->user('barra');
+        $lista = $this->actingAs($barra, 'sanctum')->getJson('/api/kds/barra2')->assertOk()->json('data');
+        $this->assertSame(['Capuchino'], array_column($lista[0]['items'], 'nombre'));
+        $this->actingAs($this->user('cocina'), 'sanctum')->getJson('/api/kds/barra2')->assertForbidden();
+
+        $this->actingAs($this->user('oficina'), 'sanctum')->getJson("/api/staff/pedidos/{$p->id}/comanda/barra2")
+            ->assertOk()->assertJsonCount(1, 'comanda.items')->assertJsonPath('comanda.items.0.nombre', 'Capuchino');
+    }
+
     public function test_admin_puede_ambas_estaciones(): void
     {
         $p = $this->pedidoMesa();

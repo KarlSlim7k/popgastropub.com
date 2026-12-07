@@ -166,7 +166,9 @@ class KdsService
             return 'barra';
         }
 
-        return ($categorias[$producto->categoria] ?? 'cocina') === 'barra' ? 'barra' : 'cocina';
+        $deCategoria = $categorias[$producto->categoria] ?? 'cocina';
+
+        return in_array($deCategoria, PedidoItem::ESTACIONES, true) ? $deCategoria : 'cocina';
     }
 
     /** @return array<string, string> nombre de categoría => estación */

@@ -29,7 +29,7 @@ class MenuCategoriaController extends Controller
             'activa' => 'nullable|boolean',
             'visible_en_linea' => 'nullable|boolean',
             'es_bebida_bar_stars' => 'nullable|boolean',
-            'estacion' => 'nullable|in:cocina,barra',
+            'estacion' => 'nullable|in:cocina,barra,barra2',
         ]);
 
         $category = MenuCategoria::create([
@@ -69,7 +69,7 @@ class MenuCategoriaController extends Controller
             'activa' => 'nullable|boolean',
             'visible_en_linea' => 'nullable|boolean',
             'es_bebida_bar_stars' => 'nullable|boolean',
-            'estacion' => 'nullable|in:cocina,barra',
+            'estacion' => 'nullable|in:cocina,barra,barra2',
         ]);
 
         $menuCategoria->update([

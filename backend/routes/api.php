@@ -241,7 +241,7 @@ Route::middleware(['auth:sanctum', 'token.full'])->prefix('staff')->group(functi
 
     // Comandas 58 mm (el controlador limita cocina/barra a su estación) y hoja para Softrestaurant
     Route::middleware('throttle:admin-api')->group(function () {
-        Route::middleware('permission:pedidos.ver_tablero,kds.cocina,kds.barra')->group(function () {
+        Route::middleware('permission:pedidos.ver_tablero,kds.cocina,kds.barra,kds.barra2')->group(function () {
             Route::get('/pedidos/{id}/comanda/{estacion}', [StaffComandaController::class, 'show'])->whereNumber('id');
             Route::post('/pedidos/{id}/comanda/{estacion}/impresa', [StaffComandaController::class, 'impresa'])->whereNumber('id');
         });
@@ -300,7 +300,7 @@ Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.asignar_mes
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth:sanctum', 'token.full', 'permission:kds.cocina,kds.barra', 'throttle:admin-api'])
+Route::middleware(['auth:sanctum', 'token.full', 'permission:kds.cocina,kds.barra,kds.barra2', 'throttle:admin-api'])
     ->prefix('kds')->group(function () {
         Route::patch('/items/{id}', [KdsController::class, 'updateItem'])->whereNumber('id');
         Route::patch('/productos/{id}/agotado', [KdsController::class, 'agotado'])->whereNumber('id');

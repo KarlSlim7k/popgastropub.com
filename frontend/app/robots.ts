@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         '/oficina',
         '/cocina',
         '/barra',
+        '/barra2',
         '/login',
         '/registro',
         '/recuperar-contrasena',

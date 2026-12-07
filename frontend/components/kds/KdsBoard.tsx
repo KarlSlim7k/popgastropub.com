@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { APIError, fetchAPI } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
-import { ESTADOS, ESTADO_LABEL, urgencia, type Estacion, type EstadoItem, type KdsItem, type KdsPedido } from "@/lib/kds";
+import { ESTACION_LABEL, ESTADOS, ESTADO_LABEL, urgencia, type Estacion, type EstadoItem, type KdsItem, type KdsPedido } from "@/lib/kds";
 import { ThermalTicket, type ThermalOrder } from "@/components/pedidos/ThermalTicket";
 
 interface Producto {
@@ -224,8 +224,17 @@ export function KdsBoard({ estacion }: { estacion: Estacion }) {
     <main className="min-h-screen bg-[#0D0D0D] p-3 text-[#F2C894]">
       <header className="mb-3 flex flex-wrap items-center gap-3">
         <h1 className="font-epilogue text-4xl font-black uppercase tracking-tighter text-[#F2C777]">
-          {estacion === "cocina" ? "Cocina" : "Barra"}
+          {ESTACION_LABEL[estacion]}
         </h1>
+        {estacion !== "cocina" && (
+          <button
+            type="button"
+            className={`${BTN} border-2 border-[#D96725] text-[#D96725]`}
+            onClick={() => router.push(estacion === "barra" ? "/barra2" : "/barra")}
+          >
+            Ir a {estacion === "barra" ? ESTACION_LABEL.barra2 : ESTACION_LABEL.barra}
+          </button>
+        )}
         <button type="button" className={`${BTN} ${vista === "tablero" ? "bg-[#F2C777] text-[#0D0D0D]" : "border-2 border-[#732817]"}`} onClick={() => setVista("tablero")}>
           Pedidos
         </button>

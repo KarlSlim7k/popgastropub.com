@@ -1,4 +1,10 @@
-export type Estacion = "cocina" | "barra";
+export type Estacion = "cocina" | "barra" | "barra2";
+
+export const ESTACION_LABEL: Record<Estacion, string> = {
+  cocina: "Cocina",
+  barra: "Barra 1",
+  barra2: "Barra 2 · Calientes",
+};
 export type EstadoItem = "pendiente" | "preparando" | "listo";
 
 export const ESTADOS: EstadoItem[] = ["pendiente", "preparando", "listo"];

@@ -69,7 +69,7 @@ class KdsController extends Controller
     {
         $validated = $request->validate([
             'agotado' => 'required|boolean',
-            'estacion' => 'required|in:cocina,barra',
+            'estacion' => 'required|in:cocina,barra,barra2',
         ]);
         $this->autorizarEstacion($request, $validated['estacion']);
 

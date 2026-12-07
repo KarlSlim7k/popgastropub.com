@@ -66,7 +66,7 @@ export interface ThermalOrder {
 
 interface ThermalTicketProps {
   order: ThermalOrder | null;
-  mode: "completo" | "cocina" | "barra";
+  mode: "completo" | "cocina" | "barra" | "barra2";
   widthMm?: 58 | 80;
 }
 
@@ -111,7 +111,7 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
           {isDelivery ? "*** A DOMICILIO ***" : order.mesa ? `*** ${order.mesa.nombre.toUpperCase()} ***` : "*** PARA RECOGER ***"}
         </div>
         <h4 className="font-bold text-xs uppercase tracking-wider mt-1">
-          {mode === "cocina" ? "*** COMANDA COCINA ***" : mode === "barra" ? "*** COMANDA BARRA ***" : "TICKET DE PEDIDO"}
+          {mode === "cocina" ? "*** COMANDA COCINA ***" : mode === "barra" ? "*** COMANDA BARRA 1 ***" : mode === "barra2" ? "*** COMANDA BARRA 2 ***" : "TICKET DE PEDIDO"}
         </h4>
         <p className="text-sm font-black mt-0.5">
           FOLIO: #{order.folio || order.id}

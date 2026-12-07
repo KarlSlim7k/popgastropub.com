@@ -31,7 +31,7 @@ interface MenuItem {
   category: string;
   bar_type: string | null;
   ranking_points: number;
-  kitchenStation?: "cocina" | "barra" | null;
+  kitchenStation?: "cocina" | "barra" | "barra2" | null;
   price: number;
   cost: number;
   stock: number;
@@ -55,7 +55,7 @@ interface CategoryModel {
   emoji?: string;
   visible_online?: boolean;
   is_bar_stars?: boolean;
-  estacion?: "cocina" | "barra";
+  estacion?: "cocina" | "barra" | "barra2";
   sort_order?: number;
 }
 
@@ -311,7 +311,7 @@ export default function AdminGestionMenuPage() {
         emoji: catForm.emoji,
         visible_online: catForm.visible_online !== false,
         is_bar_stars: Boolean(catForm.is_bar_stars),
-        estacion: catForm.estacion === "barra" ? "barra" : "cocina",
+        estacion: catForm.estacion ?? "cocina",
       });
       if (editingCat) {
         await fetchWithAuth(`/admin/menu-categorias/${editingCat.id}`, session.token, { method: "PUT", body });
@@ -711,7 +711,8 @@ export default function AdminGestionMenuPage() {
                 >
                   <option value="">Automática (según la categoría)</option>
                   <option value="cocina">Cocina</option>
-                  <option value="barra">Barra</option>
+                  <option value="barra">Barra 1 · Mixología</option>
+                  <option value="barra2">Barra 2 · Calientes</option>
                 </select>
                 <p className="text-[10px] text-gray-500">
                   Úsala para bebidas que están en categorías de comida, como &quot;Productos Nuevos&quot;.
@@ -1012,12 +1013,13 @@ export default function AdminGestionMenuPage() {
                 <label htmlFor="cat-estacion" className="text-xs font-bold text-white uppercase">Estación (KDS)</label>
                 <select
                   id="cat-estacion"
-                  value={catForm.estacion === "barra" ? "barra" : "cocina"}
-                  onChange={(e) => setCatForm({ ...catForm, estacion: e.target.value as "cocina" | "barra" })}
+                  value={catForm.estacion ?? "cocina"}
+                  onChange={(e) => setCatForm({ ...catForm, estacion: e.target.value as "cocina" | "barra" | "barra2" })}
                   className="bg-black/40 text-white text-xs font-bold uppercase rounded-lg px-3 py-2 border border-white/10"
                 >
                   <option value="cocina">Cocina</option>
-                  <option value="barra">Barra</option>
+                  <option value="barra">Barra 1 · Mixología</option>
+                  <option value="barra2">Barra 2 · Calientes</option>
                 </select>
               </div>
             </div>
