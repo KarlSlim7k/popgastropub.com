@@ -103,8 +103,9 @@ class TwoFactorController extends Controller
                 return response()->json(['message' => 'Código incorrecto'], 422);
             }
 
+            $remember = (bool) $request->session()->pull('two_factor_remember', false);
             $request->session()->forget('two_factor_user_id');
-            Auth::guard('web')->login($user);
+            Auth::guard('web')->login($user, $remember);
             $request->session()->regenerate();
 
             return response()->json([

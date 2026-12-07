@@ -7,6 +7,7 @@ use App\Models\Referral;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -115,6 +116,35 @@ class AuthFlowTest extends TestCase
 
         $this->withHeaders($headers)->postJson('/api/auth/logout')->assertOk();
         $this->assertGuest('web');
+    }
+
+    public function test_first_party_login_con_recordar_deja_cookie_de_recuerdo(): void
+    {
+        config(['sanctum.stateful' => ['popgastropub.com']]);
+
+        $user = User::create([
+            'name' => 'Equipo Oficina',
+            'email' => 'oficina-remember@test.com',
+            'password' => bcrypt('password123'),
+            'role' => 'oficina',
+        ]);
+
+        $headers = ['Origin' => 'https://popgastropub.com'];
+        $recuerdo = Auth::guard('web')->getRecallerName();
+
+        $this->withHeaders($headers)->postJson('/api/auth/login', [
+            'login' => 'oficina-remember@test.com',
+            'password' => 'password123',
+        ])->assertOk()->assertCookieMissing($recuerdo);
+
+        $this->withHeaders($headers)->postJson('/api/auth/logout')->assertOk();
+
+        $this->withHeaders($headers)->postJson('/api/auth/login', [
+            'login' => 'oficina-remember@test.com',
+            'password' => 'password123',
+            'remember' => true,
+        ])->assertOk()->assertCookie($recuerdo);
+        $this->assertNotNull($user->fresh()->remember_token);
     }
 
     public function test_login_with_invalid_password_returns_401(): void

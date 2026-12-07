@@ -42,6 +42,7 @@ interface TwoFactorVerifyResponse {
 interface LoginFormData {
   identifier: string;
   password: string;
+  remember: boolean;
 }
 
 interface RegisterFormData {
@@ -176,6 +177,7 @@ export default function Login() {
   const [loginForm, setLoginForm] = useState<LoginFormData>({
     identifier: '',
     password: '',
+    remember: false,
   });
 
   const [twoFactorTempToken, setTwoFactorTempToken] = useState<string | null>(null);
@@ -305,6 +307,7 @@ export default function Login() {
         body: JSON.stringify({
           login: loginForm.identifier.trim(),
           password: loginForm.password,
+          remember: loginForm.remember,
         }),
       });
 
@@ -660,7 +663,22 @@ export default function Login() {
                     />
                   </div>
 
-                  <div className="flex justify-end pt-2">
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <label className="flex items-center gap-2 text-[11px] text-on-surface/70" htmlFor="remember">
+                      <input
+                        className="w-4 h-4 rounded-sm border-outline-variant bg-transparent text-primary-container focus:ring-primary-container focus:ring-offset-surface"
+                        id="remember"
+                        type="checkbox"
+                        checked={loginForm.remember}
+                        onChange={(event) =>
+                          setLoginForm((current) => ({
+                            ...current,
+                            remember: event.target.checked,
+                          }))
+                        }
+                      />
+                      Mantener sesión en este equipo
+                    </label>
                     <Link className="text-[11px] uppercase tracking-tighter font-bold text-secondary hover:text-primary transition-colors" href="/recuperar-contrasena">
                       ¿Olvidaste tu contraseña?
                     </Link>

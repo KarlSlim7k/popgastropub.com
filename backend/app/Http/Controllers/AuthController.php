@@ -141,6 +141,7 @@ class AuthController extends Controller
         $validator = Validator::make($payload, [
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'max:128'],
+            'remember' => ['sometimes', 'boolean'],
         ], [
             'login.required' => 'Ingresa tu correo o teléfono para iniciar sesión.',
             'login.max' => 'El dato ingresado es demasiado largo.',
@@ -172,6 +173,7 @@ class AuthController extends Controller
         if ($user->two_factor_enabled) {
             if ($this->isFirstPartyRequest($request)) {
                 $request->session()->put('two_factor_user_id', $user->id);
+                $request->session()->put('two_factor_remember', $request->boolean('remember'));
                 $request->session()->regenerate();
 
                 return response()->json([
@@ -403,7 +405,8 @@ class AuthController extends Controller
     private function authenticate(Request $request, User $user): ?string
     {
         if ($this->isFirstPartyRequest($request)) {
-            Auth::guard('web')->login($user);
+            // "Mantener sesión en este equipo": cookie de recuerdo para equipos fijos (oficina, cocina, barra).
+            Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 
             return null;
