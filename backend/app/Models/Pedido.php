@@ -150,6 +150,16 @@ class Pedido extends Model
         return $this->hasMany(PedidoItem::class, 'pedido_id');
     }
 
+    public function comandas()
+    {
+        return $this->hasMany(PedidoComanda::class, 'pedido_id');
+    }
+
+    public function capturadoPor()
+    {
+        return $this->belongsTo(User::class, 'capturado_por_user_id');
+    }
+
     public function pagos()
     {
         return $this->hasMany(Pago::class, 'pedido_id');

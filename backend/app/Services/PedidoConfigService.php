@@ -19,6 +19,7 @@ class PedidoConfigService
             'captura_personal' => 'false',
             'cobro_oficina' => 'false',
             'atribucion_bebidas' => 'false',
+            'comandas_auto' => 'false',
             'alerta_por_cobrar_min' => '30',
             'mensaje_pausa' => 'Por alta demanda en cocina hemos pausado temporalmente los pedidos en línea.',
             'tiempo_estimado_domicilio_min' => '40',
@@ -100,6 +101,12 @@ class PedidoConfigService
     public static function atribucionBebidasActiva(): bool
     {
         return filter_var(self::getGroup()['atribucion_bebidas'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Bandera comandas_auto: el tablero de oficina imprime solo las comandas nuevas. */
+    public static function comandasAutoActivas(): bool
+    {
+        return filter_var(self::getGroup()['comandas_auto'] ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 
     /** Minutos que un pedido puede esperar su cobro antes de avisar a oficina. */

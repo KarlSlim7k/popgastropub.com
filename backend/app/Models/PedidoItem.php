@@ -45,6 +45,7 @@ class PedidoItem extends Model
         'estado',
         'listo_at',
         'mesero_id',
+        'ronda',
     ];
 
     protected $casts = [
@@ -55,6 +56,7 @@ class PedidoItem extends Model
         'subtotal' => 'decimal:2',
         'opciones_seleccionadas' => 'array',
         'listo_at' => 'datetime',
+        'ronda' => 'integer',
     ];
 
     public function pedido()

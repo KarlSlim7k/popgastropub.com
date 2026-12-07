@@ -57,6 +57,16 @@ export function KdsBoard({ estacion }: { estacion: Estacion }) {
   const version = useRef({ v: "", at: 0 });
   const cola = useRef<KdsPedido[]>([]);
   const imprimiendo = useRef(false);
+  const comandasOficina = useRef(false);
+
+  useEffect(() => {
+    if (estacion !== "barra") return;
+    fetchAPI<{ impresion?: { comandas_auto?: boolean } }>("/pedidos/config")
+      .then((c) => {
+        comandasOficina.current = !!c.impresion?.comandas_auto;
+      })
+      .catch(() => {});
+  }, [estacion]);
 
   const manejarError = useCallback(
     (e: unknown) => {
@@ -84,7 +94,7 @@ export function KdsBoard({ estacion }: { estacion: Estacion }) {
 
   const imprimirNuevos = useCallback(
     (lista: KdsPedido[]) => {
-      if (estacion !== "barra") return;
+      if (estacion !== "barra" || comandasOficina.current) return;
       const previos = leerImpresos();
       const ids = lista.map((p) => p.id);
       if (previos === null) {

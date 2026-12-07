@@ -28,7 +28,8 @@ class PedidoItemsService
 
             // 'recoger': el envío quedó fijado al crear el pedido y no se recalcula.
             $pricing = PedidoPricingService::calculate($items, 'recoger', null, $pedido->metodo_pago, null, interno: true);
-            PedidoCreator::guardarItems($pedido, $pricing['processed_items']);
+            $ronda = (int) $pedido->itemsRelation()->max('ronda') + 1;
+            PedidoCreator::guardarItems($pedido, $pricing['processed_items'], $ronda);
 
             $subtotal = round((float) $pedido->itemsRelation()->get()->sum(fn ($item) => (float) $item->subtotal), 2);
             $total = round($subtotal + (float) $pedido->costo_envio - (float) $pedido->descuento, 2);

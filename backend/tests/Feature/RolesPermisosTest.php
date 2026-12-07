@@ -40,6 +40,8 @@ class RolesPermisosTest extends TestCase
         'pedidos.cobrar' => ['oficina', 'admin'],
         'pedidos.validar_spei' => ['mesero', 'oficina', 'admin'],
         'pedidos.asignar_mesero' => ['oficina', 'admin'],
+        'pedidos.hoja_sr' => ['oficina', 'admin'],
+        'comandas.auto_imprimir' => ['oficina', 'admin'],
         'pedidos.reasignar_mesero_post_cobro' => ['admin'],
         'pedidos.cancelar_cobrado' => ['admin'],
         'pedidos.archivar' => ['admin'],
@@ -166,6 +168,9 @@ class RolesPermisosTest extends TestCase
             $permitidos = match (true) {
                 str_starts_with($uri, 'api/admin/') => ['admin'],
                 $uri === 'api/ranking/points' => ['mesero'],
+                // F7: comandas por estación; hoja SR e impresión automática solo oficina.
+                str_contains($uri, '/comanda/') => ['mesero', 'oficina', 'cocina', 'barra', 'admin'],
+                str_ends_with($uri, '/hoja-sr'), $uri === 'api/staff/comandas/auto' => ['oficina', 'admin'],
                 str_starts_with($uri, 'api/staff/pedidos'), $uri === 'api/staff/catalogo-interno' => ['mesero', 'oficina', 'admin'],
                 str_starts_with($uri, 'api/staff/'), str_starts_with($uri, 'api/ranking') => ['mesero', 'admin'],
                 default => null,

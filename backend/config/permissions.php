@@ -36,6 +36,8 @@ return [
             'pedidos.cobrar',
             'pedidos.validar_spei',
             'pedidos.asignar_mesero',
+            'pedidos.hoja_sr',
+            'comandas.auto_imprimir',
             'ranking.ver',
             'estrategico.ver',
             'facturas.ver',
@@ -65,6 +67,8 @@ return [
             'pedidos.asignar_mesero',
             'pedidos.reasignar_mesero_post_cobro',
             'pedidos.cancelar_cobrado',
+            'pedidos.hoja_sr',
+            'comandas.auto_imprimir',
             'pedidos.archivar',
             'pedidos.eliminar',
             'kds.cocina', // solo lectura

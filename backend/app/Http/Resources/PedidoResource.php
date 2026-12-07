@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\ComandaService;
 use App\Services\LoyaltyConfig;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -61,6 +62,8 @@ class PedidoResource extends JsonResource
                     'notas_item' => $item->notas_item,
                     'notas' => $item->notas_item,
                     'mesero_id' => $verMesero ? $item->mesero_id : null,
+                    'estacion' => $item->estacion,
+                    'ronda' => (int) $item->ronda,
                 ];
             })->values();
         }, $this->items ?? []);
@@ -129,6 +132,10 @@ class PedidoResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'items' => $itemsPayload,
+            'comandas' => $this->when(
+                $request->user()?->hasPermission('pedidos.ver_tablero') && $this->resource->relationLoaded('itemsRelation'),
+                fn () => ComandaService::estado($this->resource)
+            ),
             'status_logs' => $this->whenLoaded('statusLogs', function () {
                 return $this->statusLogs->map(function ($log) {
                     return [

@@ -97,6 +97,7 @@ class PedidoController extends Controller
                 'url' => $config['foodbooking_url'] ?? '',
             ],
             'impresion' => [
+                'comandas_auto' => filter_var($config['comandas_auto'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'ancho_ticket_mm' => (int) ($config['ancho_ticket_mm'] ?? 58),
                 'impresora_modelo' => $config['impresora_modelo'] ?? 'POS-5890U',
                 'auto_imprimir_confirmar' => filter_var($config['auto_imprimir_confirmar'] ?? true, FILTER_VALIDATE_BOOLEAN),

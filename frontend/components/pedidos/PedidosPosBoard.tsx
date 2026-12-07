@@ -12,6 +12,8 @@ import Link from "next/link";
 import { useOrderSoundAlert } from "./useOrderSoundAlert";
 import { ThermalTicket, ThermalOrder } from "./ThermalTicket";
 import { KioskPrintHelpModal } from "./KioskPrintHelpModal";
+import { BotonesComanda, useComandas, type ComandaDatos, type ComandaEstado } from "./comandas";
+import { BotonHojaSoftrestaurant } from "./HojaSoftrestaurant";
 
 interface Pedido extends ThermalOrder {
   estado:
@@ -30,6 +32,7 @@ interface Pedido extends ThermalOrder {
   canal_origen?: string;
   cobrado_at?: string | null;
   saldo?: number;
+  comandas?: ComandaEstado[];
 }
 
 interface Counts {
@@ -51,11 +54,13 @@ const ESTADO_BADGE: Record<string, string> = {
   cancelado: "bg-red-500/10 text-red-400 border border-red-500/20",
 };
 
-export function PedidosPosBoard() {
+/** autoComandas: solo el tablero de oficina imprime solo las comandas nuevas. */
+export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boolean }) {
   const { session } = useAuth();
   const token = session?.token;
   const isAdmin = normalizeRole(session?.user?.role) === "admin";
   const mostrarCobro = puedeCobrar(session?.user?.role);
+  const esOficina = isAdmin || normalizeRole(session?.user?.role) === "oficina";
 
   const [activeTab, setActiveTab] = useState<
     "pendiente" | "en_cocina" | "por_entregar" | "historial_hoy" | "all" | "archivados"
@@ -80,7 +85,7 @@ export function PedidosPosBoard() {
 
   const [estEstimado, setEstEstimado] = useState<Record<string, number>>({});
   const [activeThermalOrder, setActiveThermalOrder] = useState<ThermalOrder | null>(null);
-  const [thermalMode, setThermalMode] = useState<"completo" | "cocina">("completo");
+  const { imprimir: imprimirComanda, imprimirDatos, hojas } = useComandas(ticketWidthMm);
 
   const { unlockAudio, playChime } = useOrderSoundAlert(soundEnabled, counts.pendiente);
 
@@ -148,6 +153,26 @@ export function PedidosPosBoard() {
 
     return () => clearInterval(interval);
   }, [fetchPedidos]);
+
+  // El servidor entrega cada comanda una sola vez (bandera comandas_auto).
+  // No se pausa con la pestaña oculta: la de impresión suele quedar en segundo plano.
+  useEffect(() => {
+    if (!autoComandas || !token || !esOficina) return;
+    let ocupado = false;
+    const interval = setInterval(async () => {
+      if (ocupado) return;
+      ocupado = true;
+      try {
+        const res = await fetchWithAuth<{ comandas: ComandaDatos[] }>("/staff/comandas/auto", token, { method: "POST" });
+        imprimirDatos(res.comandas);
+      } catch {
+        // se reintenta en el siguiente ciclo
+      } finally {
+        ocupado = false;
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [autoComandas, token, esOficina, imprimirDatos]);
 
   const toggleRecepcion = async () => {
     if (!token) return;
@@ -237,13 +262,14 @@ export function PedidosPosBoard() {
     });
   };
 
-  const triggerThermalPrint = async (pedido: Pedido, mode: "completo" | "cocina") => {
+  const triggerThermalPrint = async (pedido: Pedido) => {
     if (!token) return;
     setActiveThermalOrder(pedido);
-    setThermalMode(mode);
 
     setTimeout(async () => {
       window.print();
+      // Se limpia para que no se vuelva a imprimir junto con una comanda.
+      setActiveThermalOrder(null);
       try {
         await fetchWithAuth(`/staff/pedidos/${pedido.id}/impreso`, token, { method: "POST" });
       } catch {}
@@ -254,7 +280,7 @@ export function PedidosPosBoard() {
     const mins = estEstimado[String(p.id)] || p.tiempo_estimado_min || (p.tipo_entrega === "domicilio" ? 40 : 20);
     const ok = await handleStatusChange(p.id, "confirmado", { tiempo_estimado_min: mins });
     if (ok && autoImprimir) {
-      triggerThermalPrint({ ...p, tiempo_estimado_min: mins }, "completo");
+      triggerThermalPrint({ ...p, tiempo_estimado_min: mins });
     }
   };
 
@@ -507,21 +533,16 @@ export function PedidosPosBoard() {
                 </div>
 
                 <div className="pt-4 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
-                      onClick={() => triggerThermalPrint(p, "completo")}
+                      onClick={() => triggerThermalPrint(p)}
                       className="px-3.5 py-2 bg-white/5 text-pop-gold border border-pop-gold/20 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-pop-gold/10 flex items-center gap-1.5"
                     >
                       <span className="material-symbols-outlined text-sm">print</span>
                       Ticket {ticketWidthMm}mm
                     </button>
-                    <button
-                      onClick={() => triggerThermalPrint(p, "cocina")}
-                      className="px-3.5 py-2 bg-white/5 text-pop-orange border border-pop-orange/20 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-pop-orange/10 flex items-center gap-1.5"
-                    >
-                      <span className="material-symbols-outlined text-sm">receipt</span>
-                      Comanda
-                    </button>
+                    <BotonesComanda pedidoId={p.id} comandas={p.comandas ?? []} imprimir={imprimirComanda} />
+                    {esOficina && <BotonHojaSoftrestaurant pedidoId={p.id} />}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -653,7 +674,8 @@ export function PedidosPosBoard() {
         </div>
       )}
 
-      <ThermalTicket order={activeThermalOrder} mode={thermalMode} widthMm={ticketWidthMm} />
+      <ThermalTicket order={activeThermalOrder} mode="completo" widthMm={ticketWidthMm} />
+      {hojas}
       <KioskPrintHelpModal isOpen={showPrintHelp} onClose={() => setShowPrintHelp(false)} />
     </div>
   );

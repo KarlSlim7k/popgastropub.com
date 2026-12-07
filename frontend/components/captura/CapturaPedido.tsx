@@ -10,6 +10,7 @@ import { APIError, fetchAPI } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
 import { normalizeRole } from "@/lib/auth-session";
 import { CANAL_LABELS } from "@/lib/canales";
+import { BotonesComanda, useComandas, type ComandaEstado } from "@/components/pedidos/comandas";
 
 interface Catalogo {
   categorias: { id: number; nombre: string }[];
@@ -32,6 +33,8 @@ interface Resultado {
   message: string;
   tracking_url: string | null;
   pedido: {
+    id: number;
+    comandas?: ComandaEstado[];
     folio: string;
     total: number;
     mesa: { nombre: string } | null;
@@ -106,6 +109,7 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const { imprimir, hojas } = useComandas();
 
   const tipoEntrega = canal === "mesa" ? "mesa" : entrega;
 
@@ -232,6 +236,10 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
         <p className="text-xl font-bold text-[#F2C894]">
           {pedido.mesa?.nombre ?? pedido.cliente_nombre} · Total {dinero(pedido.total)}
         </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <BotonesComanda pedidoId={pedido.id} comandas={pedido.comandas ?? []} imprimir={imprimir} />
+        </div>
+        {hojas}
         <div className="flex flex-col gap-3">
           {tracking_url && (
             <button type="button" onClick={() => copiarEnlace(tracking_url)} className={PRIMARIO}>

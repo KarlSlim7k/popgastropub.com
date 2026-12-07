@@ -33,6 +33,9 @@ export interface OrderItem {
 export interface ThermalOrder {
   id: number | string;
   folio?: string;
+  /** Solo comandas de estación. */
+  canal?: string;
+  adicional?: boolean;
   created_at?: string;
   cliente_nombre?: string;
   cliente_telefono?: string;
@@ -111,6 +114,12 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
         <p className="text-sm font-black mt-0.5">
           FOLIO: #{order.folio || order.id}
         </p>
+        {order.adicional && <p className="text-sm font-black">*** ADICIONAL ***</p>}
+        {mode !== "completo" && (order.canal || order.mesero) && (
+          <p className="text-[10px] font-bold">
+            {[order.canal && `Canal: ${order.canal}`, order.mesero && `Mesero: ${order.mesero.nombre}`].filter(Boolean).join(" · ")}
+          </p>
+        )}
         <p className="text-[9px]">
           {order.created_at ? new Date(order.created_at).toLocaleString("es-MX") : new Date().toLocaleString("es-MX")}
           {order.tiempo_estimado_min ? ` · Est: ${order.tiempo_estimado_min}m` : ""}
@@ -128,6 +137,20 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
               <p><strong>DIR:</strong> {address}</p>
               {refs && <p><strong>REF:</strong> {refs}</p>}
             </>
+          )}
+        </div>
+      )}
+
+      {mode !== "completo" && isDelivery && order.cliente_nombre && (
+        <div className="text-[10px] space-y-0.5 mb-2">
+          <p><strong>CLIENTE:</strong> {order.cliente_nombre}</p>
+          <p><strong>TEL:</strong> {order.cliente_telefono || "N/A"}</p>
+          <p><strong>DIR:</strong> {[order.direccion_calle, order.direccion_colonia].filter(Boolean).join(", ")}</p>
+          {order.zona_nombre && <p><strong>ZONA:</strong> {order.zona_nombre}</p>}
+          {refs && <p><strong>REF:</strong> {refs}</p>}
+          <p><strong>PAGO:</strong> {(order.metodo_pago || "efectivo").toUpperCase()}</p>
+          {order.metodo_pago === "efectivo" && (
+            <p><strong>PAGA CON:</strong> {order.pago_con ? `$${Number(order.pago_con).toFixed(2)}` : "EXACTO"}</p>
           )}
         </div>
       )}
@@ -166,7 +189,7 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
                     const extra = Number(opt.price_extra ?? opt.precio_extra ?? 0);
                     return (
                       <div key={oIdx}>
-                        + {gName ? `${gName}: ` : ""}{oName}{extra > 0 ? ` (+$${extra.toFixed(2)})` : ""}
+                        + {gName ? `${gName}: ` : ""}{oName}{mode === "completo" && extra > 0 ? ` (+$${extra.toFixed(2)})` : ""}
                       </div>
                     );
                   })}
@@ -259,7 +282,7 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
       )}
 
       <div className="my-2 border-b border-dashed border-black" />
-      {mode === "barra" ? (
+      {mode !== "completo" ? (
         <div className="thermal-footer text-center text-[8px]">
           <p className="pt-2">--- CORTE MANUAL ---</p>
         </div>

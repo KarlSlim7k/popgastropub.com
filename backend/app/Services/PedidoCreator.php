@@ -100,7 +100,7 @@ class PedidoCreator
     }
 
     /** @param  array  $items  processed_items de PedidoPricingService. */
-    public static function guardarItems(Pedido $pedido, array $items): void
+    public static function guardarItems(Pedido $pedido, array $items, int $ronda = 1): void
     {
         // Snapshot de la estación (cocina/barra): producto, tipo de bebida o categoría.
         $estaciones = KdsService::estacionesDeProductos(array_column($items, 'producto_id'));
@@ -108,7 +108,7 @@ class PedidoCreator
         foreach ($items as $item) {
             $estacion = $estaciones[$item['producto_id'] ?? 0] ?? 'cocina';
             // F6: la bebida hereda el mesero del pedido; se puede reasignar por ítem.
-            PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente', 'mesero_id' => $pedido->mesero_id] + $item);
+            PedidoItem::create(['pedido_id' => $pedido->id, 'estacion' => $estacion, 'estado' => 'pendiente', 'mesero_id' => $pedido->mesero_id, 'ronda' => $ronda] + $item);
         }
     }
 }

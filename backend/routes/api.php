@@ -39,6 +39,7 @@ use App\Http\Controllers\Staff\OficinaPagoController;
 use App\Http\Controllers\Staff\OficinaResumenController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
 use App\Http\Controllers\Staff\StaffCapturaController;
+use App\Http\Controllers\Staff\StaffComandaController;
 use App\Http\Controllers\Staff\StaffConfigController;
 use App\Http\Controllers\Staff\StaffDashboardController;
 use App\Http\Controllers\Staff\StaffMenuController;
@@ -237,6 +238,18 @@ Route::middleware(['auth:sanctum', 'token.full'])->prefix('staff')->group(functi
         ->middleware(['permission:pedidos.capturar', 'throttle:staff-pedidos']);
     Route::post('/pedidos/{id}/items', [StaffCapturaController::class, 'agregarItems'])
         ->middleware(['permission:pedidos.agregar_items', 'throttle:staff-pedidos']);
+
+    // Comandas 58 mm (el controlador limita cocina/barra a su estación) y hoja para Softrestaurant
+    Route::middleware('throttle:admin-api')->group(function () {
+        Route::middleware('permission:pedidos.ver_tablero,kds.cocina,kds.barra')->group(function () {
+            Route::get('/pedidos/{id}/comanda/{estacion}', [StaffComandaController::class, 'show'])->whereNumber('id');
+            Route::post('/pedidos/{id}/comanda/{estacion}/impresa', [StaffComandaController::class, 'impresa'])->whereNumber('id');
+        });
+        Route::post('/comandas/auto', [StaffComandaController::class, 'reclamar'])
+            ->middleware('permission:comandas.auto_imprimir');
+        Route::get('/pedidos/{id}/hoja-sr', [StaffComandaController::class, 'hojaSr'])
+            ->middleware('permission:pedidos.hoja_sr')->whereNumber('id');
+    });
 
     // Tablero POS / Cocina / Reparto
     Route::middleware('throttle:admin-api')->group(function () {

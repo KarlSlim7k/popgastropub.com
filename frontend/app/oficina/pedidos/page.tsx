@@ -16,7 +16,7 @@ export default function OficinaPedidosPage() {
             Nuevo pedido
           </Link>
         </div>
-        <PedidosPosBoard />
+        <PedidosPosBoard autoComandas />
       </main>
     </RequireRole>
   );

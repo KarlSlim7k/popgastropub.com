@@ -144,6 +144,10 @@ body.public-menu-open .public-mobile-bottom-nav {
     width: 72mm !important;
     font-size: 12px !important;
   }
+  /* Varias comandas en un mismo trabajo: cada una en su hoja. */
+  #pop-thermal-print-root .pop-thermal-ticket + .pop-thermal-ticket {
+    break-before: page;
+  }
   @page {
     size: 58mm auto;
     margin: 0mm;
