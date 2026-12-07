@@ -46,7 +46,8 @@ class ComandaService
             'canal_origen' => $pedido->canal_origen,
             'tipo_entrega' => $pedido->tipo_entrega,
             'mesa' => $pedido->mesa ? ['id' => $pedido->mesa->id, 'nombre' => "Mesa {$pedido->mesa->numero}"] : null,
-            'mesero' => $pedido->mesero?->nombre ?? $pedido->capturadoPor?->name,
+            'mesero' => $pedido->mesero?->nombre,
+            'capturo' => $pedido->mesero ? null : $pedido->capturadoPor?->name,
             'created_at' => ($adicional ? $items->first()->created_at : $pedido->created_at)?->toIso8601String(),
             'notas' => $pedido->notas,
             'entrega' => $domicilio ? [

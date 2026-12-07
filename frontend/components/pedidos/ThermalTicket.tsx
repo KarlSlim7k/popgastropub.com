@@ -42,6 +42,8 @@ export interface ThermalOrder {
   tipo_entrega?: "domicilio" | "recoger" | "sucursal" | "mesa";
   mesa?: { id: number; nombre: string } | null;
   mesero?: { id: number; nombre: string } | null;
+  /** Quien capturó el pedido, solo cuando no hay mesero asignado. */
+  capturo?: string | null;
   zona_nombre?: string;
   direccion_envio?: string;
   direccion_calle?: string;
@@ -115,9 +117,9 @@ export function ThermalTicket({ order, mode, widthMm = 58 }: ThermalTicketProps)
           FOLIO: #{order.folio || order.id}
         </p>
         {order.adicional && <p className="text-sm font-black">*** ADICIONAL ***</p>}
-        {mode !== "completo" && (order.canal || order.mesero) && (
+        {mode !== "completo" && (order.canal || order.mesero || order.capturo) && (
           <p className="text-[10px] font-bold">
-            {[order.canal && `Canal: ${order.canal}`, order.mesero && `Mesero: ${order.mesero.nombre}`].filter(Boolean).join(" · ")}
+            {[order.canal && `Canal: ${order.canal}`, order.mesero && `Mesero: ${order.mesero.nombre}`, !order.mesero && order.capturo && `Capturó: ${order.capturo}`].filter(Boolean).join(" · ")}
           </p>
         )}
         <p className="text-[9px]">

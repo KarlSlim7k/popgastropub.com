@@ -25,6 +25,7 @@ export interface ComandaDatos {
   tipo_entrega: ThermalOrder["tipo_entrega"];
   mesa: { id: number; nombre: string } | null;
   mesero: string | null;
+  capturo?: string | null;
   created_at: string;
   notas: string | null;
   entrega: {
@@ -49,6 +50,7 @@ function aTicket(c: ComandaDatos): ThermalOrder {
     tipo_entrega: c.tipo_entrega,
     mesa: c.mesa,
     mesero: c.mesero ? { id: 0, nombre: c.mesero } : null,
+    capturo: c.capturo ?? null,
     notas: c.notas,
     cliente_nombre: c.entrega?.cliente ?? undefined,
     cliente_telefono: c.entrega?.telefono ?? undefined,

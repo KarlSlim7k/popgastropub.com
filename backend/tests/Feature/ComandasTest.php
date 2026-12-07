@@ -85,7 +85,8 @@ class ComandasTest extends TestCase
             ->assertJsonPath('comanda.items.0.nombre', 'Roll')
             ->assertJsonPath('comanda.items.0.cantidad', 2)
             ->assertJsonPath('comanda.items.0.notas', 'Sin ajonjolí')
-            ->assertJsonPath('comanda.mesero', 'Persona Oficina')
+            ->assertJsonPath('comanda.mesero', null)
+            ->assertJsonPath('comanda.capturo', 'Persona Oficina')
             ->assertJsonPath('comanda.entrega', null);
 
         foreach (['precio', 'subtotal', 'total', 'Cerveza'] as $prohibido) {
