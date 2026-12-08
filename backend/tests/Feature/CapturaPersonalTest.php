@@ -195,7 +195,7 @@ class CapturaPersonalTest extends TestCase
         return [
             'martes' => ['2026-12-08 16:00:00'],
             'antes de abrir' => ['2026-12-07 11:00:00'],
-            'después de cerrar' => ['2026-12-07 23:00:00'],
+            'despuÃ©s de cerrar' => ['2026-12-07 23:00:00'],
         ];
     }
 
@@ -244,7 +244,7 @@ class CapturaPersonalTest extends TestCase
     public function test_carrera_con_la_misma_clave_devuelve_el_existente(): void
     {
         $body = $this->mesa();
-        // Otra petición guarda la misma clave después de nuestra búsqueda y antes
+        // Otra peticiÃ³n guarda la misma clave despuÃ©s de nuestra bÃºsqueda y antes
         // del INSERT: el pricing (que lee productos) cae justo en ese hueco.
         Producto::retrieved(function () use ($body) {
             if (! Pedido::where('idempotency_key', $body['idempotency_key'])->exists()) {
@@ -343,7 +343,7 @@ class CapturaPersonalTest extends TestCase
     {
         $oficina = $this->user('oficina');
         $id = $this->capturar($oficina, $this->mesa())->json('pedido.id');
-        // El precio de la primera ronda no cambia aunque cambie el del menú.
+        // El precio de la primera ronda no cambia aunque cambie el del menÃº.
         $this->roll->update(['precio_promo' => 500]);
 
         $this->postJson("/api/staff/pedidos/$id/items", [
@@ -388,5 +388,23 @@ class CapturaPersonalTest extends TestCase
         ]))->json('pedido.id');
         $this->actingAs($ajeno, 'sanctum')->postJson("/api/staff/pedidos/$asignado/items", $items)->assertForbidden();
         $this->actingAs($dueno, 'sanctum')->postJson("/api/staff/pedidos/$asignado/items", $items)->assertOk();
+    }
+
+    public function test_mesero_solo_ve_y_entrega_sus_pedidos(): void
+    {
+        $this->enHorario();
+        $dueno = $this->user('mesero');
+        $ajeno = $this->user('mesero');
+        $id = $this->capturar($dueno, $this->mesa())->json('pedido.id');
+
+        $this->actingAs($ajeno, 'sanctum')->getJson("/api/staff/captura/pedidos/$id/estado")->assertForbidden();
+        $this->actingAs($ajeno, 'sanctum')->patchJson("/api/staff/captura/pedidos/$id/entregado")->assertForbidden();
+
+        $this->actingAs($dueno, 'sanctum')->getJson("/api/staff/captura/pedidos/$id/estado")
+            ->assertOk()->assertJsonPath('pedido.estado', 'confirmado');
+
+        Pedido::whereKey($id)->update(['estado' => 'listo']);
+        $this->actingAs($dueno, 'sanctum')->patchJson("/api/staff/captura/pedidos/$id/entregado")
+            ->assertOk()->assertJsonPath('pedido.estado', 'entregado');
     }
 }
