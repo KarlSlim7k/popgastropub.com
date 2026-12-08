@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import ProductCustomizeModal from "@/components/order/ProductCustomizeModal";
@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth-provider";
 import { normalizeRole } from "@/lib/auth-session";
 import { CANAL_LABELS } from "@/lib/canales";
 import { BotonesComanda, useComandas, type ComandaEstado } from "@/components/pedidos/comandas";
+import EstadoEnVivo from "@/components/captura/EstadoEnVivo";
 
 interface Catalogo {
   categorias: { id: number; nombre: string }[];
@@ -82,6 +83,20 @@ function precioUnitario(linea: Pick<Linea, "producto" | "opciones">): number {
 
 const dinero = (n: number) => `$${n.toFixed(2)}`;
 
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+// Se muestra al instante desde la sesión y se refresca en segundo plano (horario incluido).
+const CACHE_CATALOGO = "pop:captura:catalogo";
+
+function leerCache(): Catalogo | null {
+  try {
+    const raw = sessionStorage.getItem(CACHE_CATALOGO);
+    return raw ? (JSON.parse(raw) as Catalogo) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CapturaPedido({ volverHref }: { volverHref: string }) {
   // Cambiar la llave reinicia la captura completa, con una idempotency_key nueva.
   const [intento, setIntento] = useState(0);
@@ -98,12 +113,14 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
   const [zonas, setZonas] = useState<ShippingZone[]>([]);
   const [errorCarga, setErrorCarga] = useState("");
 
-  const [paso, setPaso] = useState<Paso>("canal");
-  const [canal, setCanal] = useState("");
+  // Meseros: casi siempre es mesa, así que se arranca en elegir mesa.
+  const [paso, setPaso] = useState<Paso>(esMesero ? "datos" : "canal");
+  const [canal, setCanal] = useState(esMesero ? "mesa" : "");
   const [entrega, setEntrega] = useState<"recoger" | "domicilio">("recoger");
   const [datos, setDatos] = useState(DATOS_VACIOS);
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [busqueda, setBusqueda] = useState("");
+  const busquedaDiferida = useDeferredValue(busqueda);
   const [categoria, setCategoria] = useState("");
   const [personalizando, setPersonalizando] = useState<Product | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -113,10 +130,27 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
 
   const tipoEntrega = canal === "mesa" ? "mesa" : entrega;
 
+  // La sesión puede llegar después del primer render.
   useEffect(() => {
+    if (esMesero && paso === "canal" && !canal) {
+      setCanal("mesa");
+      setPaso("datos");
+    }
+  }, [esMesero, paso, canal]);
+
+  useEffect(() => {
+    const enCache = leerCache();
+    if (enCache) setCatalogo(enCache);
     fetchAPI<Catalogo>("/staff/catalogo-interno")
-      .then(setCatalogo)
-      .catch((err) => setErrorCarga(err?.message || "No se pudo cargar el catálogo."));
+      .then((cat) => {
+        setCatalogo(cat);
+        try {
+          sessionStorage.setItem(CACHE_CATALOGO, JSON.stringify(cat));
+        } catch {}
+      })
+      .catch((err) => {
+        if (!enCache) setErrorCarga(err?.message || "No se pudo cargar el catálogo.");
+      });
     fetchAPI<{ zonas_envio: ShippingZone[] }>("/pedidos/config")
       .then((cfg) => setZonas((cfg.zonas_envio ?? []).filter((z) => z.activa)))
       .catch(() => {});
@@ -125,13 +159,24 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
   const set = (campo: keyof typeof DATOS_VACIOS) => (e: { target: { value: string } }) =>
     setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
+  // Nombres normalizados una sola vez por catálogo, no en cada tecla.
+  const indice = useMemo(
+    () => (catalogo?.productos ?? []).map((p) => ({ p, n: normalizar(p.nombre) })),
+    [catalogo]
+  );
+
   const visibles = useMemo(() => {
-    const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-    const q = normalizar(busqueda.trim());
-    return (catalogo?.productos ?? []).filter((p) =>
-      q ? normalizar(p.nombre).includes(q) : !categoria || p.categoria === categoria
-    );
-  }, [catalogo, busqueda, categoria]);
+    const q = normalizar(busquedaDiferida.trim());
+    return indice
+      .filter(({ p, n }) => (q ? n.includes(q) : !categoria || p.categoria === categoria))
+      .map(({ p }) => p);
+  }, [indice, busquedaDiferida, categoria]);
+
+  const enCarrito = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const l of lineas) m.set(l.producto.id, (m.get(l.producto.id) ?? 0) + l.cantidad);
+    return m;
+  }, [lineas]);
 
   const subtotal = lineas.reduce((suma, l) => suma + precioUnitario(l) * l.cantidad, 0);
   const zona = zonas.find((z) => String(z.id) === datos.zona_id);
@@ -152,7 +197,7 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
         ? actuales.map((l) => (l === existe ? { ...l, cantidad: Math.min(99, l.cantidad + cantidad) } : l))
         : [...actuales, { key: firma, producto, cantidad, opciones, notas }];
     });
-    toast.success(`${producto.nombre} agregado`);
+    toast.success(`${producto.nombre} agregado`, { id: "captura-agregado", duration: 1200 });
   };
 
   const elegir = (producto: Product) =>
@@ -240,6 +285,7 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
           <BotonesComanda pedidoId={pedido.id} comandas={pedido.comandas ?? []} imprimir={imprimir} />
         </div>
         {hojas}
+        <EstadoEnVivo pedidoId={pedido.id} />
         <div className="flex flex-col gap-3">
           {tracking_url && (
             <button type="button" onClick={() => copiarEnlace(tracking_url)} className={PRIMARIO}>
@@ -310,7 +356,10 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
                     key={m.id}
                     type="button"
                     aria-pressed={datos.mesa_id === String(m.id)}
-                    onClick={() => setDatos((d) => ({ ...d, mesa_id: String(m.id) }))}
+                    onClick={() => {
+                      setDatos((d) => ({ ...d, mesa_id: String(m.id) }));
+                      if (esMesero) setPaso("productos");
+                    }}
                     className={opcionCls(datos.mesa_id === String(m.id))}
                   >
                     {m.nombre}
@@ -373,38 +422,53 @@ function Captura({ volverHref, onNuevo }: { volverHref: string; onNuevo: () => v
 
       {paso === "productos" && (
         <div className="space-y-4">
-          <input className={INPUT} type="search" aria-label="Buscar producto" placeholder="Buscar producto…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-          {!busqueda && (
-            <div className="flex gap-2 overflow-x-auto pb-2">
+          <div className="sticky top-0 z-10 space-y-2 bg-[#0D0D0D] pb-2 pt-1">
+            <input className={INPUT} type="search" aria-label="Buscar producto" placeholder="Buscar producto…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {[{ id: 0, nombre: "" }, ...catalogo.categorias].map((c) => (
                 <button
                   key={c.id}
                   type="button"
-                  aria-pressed={categoria === c.nombre}
-                  onClick={() => setCategoria(c.nombre)}
-                  className={`${opcionCls(categoria === c.nombre)} min-h-11 shrink-0 whitespace-nowrap text-xs`}
+                  aria-pressed={!busqueda && categoria === c.nombre}
+                  onClick={() => {
+                    setCategoria(c.nombre);
+                    setBusqueda("");
+                  }}
+                  className={`${opcionCls(!busqueda && categoria === c.nombre)} min-h-11 shrink-0 whitespace-nowrap text-xs`}
                 >
                   {c.nombre || "Todo"}
                 </button>
               ))}
             </div>
-          )}
+          </div>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {visibles.map((p) => (
+            {visibles.map((p) => {
+              const n = enCarrito.get(p.id) ?? 0;
+              return (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => elegir(p)}
-                  className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg border border-[#732817] px-4 text-left text-[#F2C894] hover:border-[#F2C777]"
+                  className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-lg border-2 px-4 text-left text-[#F2C894] active:bg-[#732817] ${
+                    n > 0 ? "border-[#F2C777]" : "border-[#732817]"
+                  }`}
                 >
-                  <span className="font-bold">{p.nombre}</span>
+                  <span className="flex items-center gap-2 font-bold">
+                    {n > 0 && (
+                      <span aria-label={`${n} en el pedido`} className="rounded-md bg-[#F2C777] px-2 py-0.5 text-sm font-black text-[#0D0D0D]">
+                        ×{n}
+                      </span>
+                    )}
+                    {p.nombre}
+                  </span>
                   <span className="shrink-0 font-black text-[#F2C777]">
                     {hasPriceFromOptions(p) && "Desde "}
                     {dinero(startingPrice(p))}
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {visibles.length === 0 && <p className="text-center text-[#F2C894]">Sin resultados.</p>}
 

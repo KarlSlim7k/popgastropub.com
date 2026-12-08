@@ -16,6 +16,7 @@ use App\Services\PedidoCreator;
 use App\Services\PedidoItemsService;
 use App\Services\PedidoNotificationService;
 use App\Services\PedidoPricingService;
+use App\Services\PedidoStatusService;
 use App\Services\RestaurantScheduleService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -129,6 +130,54 @@ class StaffCapturaController extends Controller
             'message' => 'Productos agregados.',
             'pedido' => new PedidoResource($pedido->load(self::RELACIONES)),
         ]);
+    }
+
+    /** Estado en vivo para la pantalla final de captura (el mesero solo ve los suyos). */
+    public function estado(Request $request, int $id)
+    {
+        $pedido = Pedido::findOrFail($id);
+        if ($rechazo = $this->soloPropios($request, $pedido)) {
+            return $rechazo;
+        }
+
+        return response()->json(['pedido' => $this->estadoLigero($pedido)]);
+    }
+
+    /** Marca entregado desde la captura; las reglas de transición siguen en PedidoStatusService. */
+    public function entregado(Request $request, int $id)
+    {
+        $pedido = Pedido::findOrFail($id);
+        if ($rechazo = $this->soloPropios($request, $pedido)) {
+            return $rechazo;
+        }
+
+        ['pedido' => $pedido, 'cambiado' => $cambiado] = PedidoStatusService::cambiar($id, ['estado' => 'entregado'], $request->user());
+
+        if ($cambiado) {
+            PedidoNotificationService::notifyStatusChange($pedido->fresh());
+        }
+
+        return response()->json(['pedido' => $this->estadoLigero($pedido->fresh())]);
+    }
+
+    private function soloPropios(Request $request, Pedido $pedido)
+    {
+        $user = $request->user();
+        if ($user->role === 'mesero' && ! $this->esDelMesero($pedido, $user->id)) {
+            return response()->json(['message' => 'Solo puedes ver pedidos que capturaste o tienes asignados.'], 403);
+        }
+
+        return null;
+    }
+
+    private function estadoLigero(Pedido $pedido): array
+    {
+        return [
+            'id' => $pedido->id,
+            'folio' => $pedido->folio,
+            'estado' => $pedido->estado,
+            'entregado_at' => $pedido->entregado_at?->toIso8601String(),
+        ];
     }
 
     private function esDelMesero(Pedido $pedido, int $userId): bool

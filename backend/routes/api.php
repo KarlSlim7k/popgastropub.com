@@ -238,6 +238,10 @@ Route::middleware(['auth:sanctum', 'token.full'])->prefix('staff')->group(functi
         ->middleware(['permission:pedidos.capturar', 'throttle:staff-pedidos']);
     Route::post('/pedidos/{id}/items', [StaffCapturaController::class, 'agregarItems'])
         ->middleware(['permission:pedidos.agregar_items', 'throttle:staff-pedidos']);
+    Route::get('/captura/pedidos/{id}/estado', [StaffCapturaController::class, 'estado'])
+        ->whereNumber('id')->middleware(['permission:pedidos.capturar', 'throttle:admin-api']);
+    Route::patch('/captura/pedidos/{id}/entregado', [StaffCapturaController::class, 'entregado'])
+        ->whereNumber('id')->middleware(['permission:pedidos.cambiar_estado', 'throttle:staff-pedidos']);
 
     // Comandas 58 mm (el controlador limita cocina/barra a su estación) y hoja para Softrestaurant
     Route::middleware('throttle:admin-api')->group(function () {
