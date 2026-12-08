@@ -30,9 +30,9 @@ class AtribucionBebidaService
         $creados = 0;
 
         foreach ($items as $item) {
-            $tipo = $this->tipoDeBebida($item);
+            $tipo = $this->tipoDeBebida($item, $tipos);
             $meseroId = $item->mesero_id ?? $pedido->mesero_id;
-            if ($tipo === null || ! $tipos->has($tipo) || $meseroId === null) {
+            if ($tipo === null || $meseroId === null) {
                 continue;
             }
 
@@ -108,17 +108,35 @@ class AtribucionBebidaService
         });
     }
 
-    /** Slug de DrinkType de la bebida, o null si el ítem no cuenta para Bar Stars. */
-    private function tipoDeBebida(PedidoItem $item): ?string
+    /**
+     * Slug de DrinkType activo de la bebida, o null si el ítem no cuenta para Bar Stars.
+     *
+     * Manda el tipo de las opciones elegidas (copiado al pedido, p. ej. "Jarra" = pitcher); si
+     * varias opciones traen tipo, gana la de más puntos, porque el ítem genera una sola venta.
+     * Sin tipo válido en las opciones, se usa el del producto. Tipos inactivos o borrados se ignoran.
+     *
+     * @param  \Illuminate\Support\Collection<string, int>  $tipos  slug => puntos de los tipos activos
+     */
+    private function tipoDeBebida(PedidoItem $item, \Illuminate\Support\Collection $tipos): ?string
     {
         $categoria = $item->categoria_snapshot ?: $item->producto?->categoria;
-        $barType = $item->producto?->bar_type;
-
-        if (! $categoria || ! $barType || ! Producto::esBebidaBarStars($categoria)) {
+        if (! $categoria || ! Producto::esBebidaBarStars($categoria)) {
             return null;
         }
 
-        return $barType;
+        $deOpciones = collect(is_array($item->opciones_seleccionadas) ? $item->opciones_seleccionadas : [])
+            ->pluck('bar_type')
+            ->filter(fn ($slug) => is_string($slug) && $tipos->has($slug))
+            ->unique()
+            ->sortByDesc(fn ($slug) => (int) $tipos[$slug])
+            ->first();
+        if ($deOpciones !== null) {
+            return $deOpciones;
+        }
+
+        $barType = $item->producto?->bar_type;
+
+        return $barType && $tipos->has($barType) ? $barType : null;
     }
 
     private function crearLog(PedidoItem $item, Mesero $mesero, string $tipo, int $puntosPorUnidad, Pedido $pedido): bool

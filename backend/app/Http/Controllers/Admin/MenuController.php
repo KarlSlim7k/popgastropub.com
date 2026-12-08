@@ -253,7 +253,19 @@ class MenuController extends Controller
         }
         if ($request->has('optionGroups') || $request->has('grupos_opciones')) {
             $rawGroups = $request->input('optionGroups', $request->input('grupos_opciones', []));
-            $map['grupos_opciones'] = PedidoPricingService::normalizeOptionGroups($rawGroups);
+            $grupos = PedidoPricingService::normalizeOptionGroups($rawGroups);
+            // Un tipo Bar Stars por opción solo si existe; si no, la opción usa el del producto.
+            $tiposValidos = DrinkType::pluck('slug')->all();
+            foreach ($grupos as &$grupo) {
+                foreach ($grupo['opciones'] as &$opcion) {
+                    if ($opcion['bar_type'] !== null && ! in_array($opcion['bar_type'], $tiposValidos, true)) {
+                        $opcion['bar_type'] = null;
+                    }
+                }
+                unset($opcion);
+            }
+            unset($grupo);
+            $map['grupos_opciones'] = $grupos;
         }
         if ($request->has('image')) {
             $map['imagen'] = $request->input('image');

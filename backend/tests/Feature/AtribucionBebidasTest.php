@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\PedidoCobrado;
 use App\Models\DrinkType;
 use App\Models\MenuCategoria;
+use App\Models\Mesa;
 use App\Models\Mesero;
 use App\Models\MeseroPointsLog;
 use App\Models\Pedido;
@@ -13,6 +14,7 @@ use App\Models\Producto;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\MeseroSaleApprovalService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -340,5 +342,130 @@ class AtribucionBebidasTest extends TestCase
             ->assertOk()
             ->assertJsonPath('0.origen', 'pedido')
             ->assertJsonPath('0.pedido_folio', $pedido->folio);
+    }
+
+    // ---- Tipo Bar Stars por opción (p. ej. clericot en copa o en jarra) ----
+
+    private function clericot(): Producto
+    {
+        DrinkType::create(['slug' => 'coctel', 'label' => 'Coctel', 'points' => 10, 'icon' => 'local_bar', 'active' => true]);
+        DrinkType::create(['slug' => 'pitcher', 'label' => 'Pitcher', 'points' => 25, 'icon' => 'local_bar', 'active' => true]);
+        DrinkType::create(['slug' => 'viejo', 'label' => 'Inactivo', 'points' => 99, 'icon' => 'local_bar', 'active' => false]);
+
+        return Producto::create([
+            'nombre' => 'Clericot', 'categoria' => 'Bebidas', 'precio' => 65, 'bar_type' => 'coctel',
+            'disponible' => true, 'orden_en_linea' => false,
+            'grupos_opciones' => [[
+                'id' => 'g_tam', 'nombre' => 'Tamaño', 'requerido' => true, 'multiple' => false, 'min_selecciones' => 1, 'max_selecciones' => 1,
+                'opciones' => [
+                    ['id' => 'o_copa', 'nombre' => 'Copa', 'precio_extra' => 0],
+                    ['id' => 'o_jarra', 'nombre' => 'Jarra', 'precio_extra' => 145, 'bar_type' => 'pitcher'],
+                    ['id' => 'o_raro', 'nombre' => 'Promo', 'precio_extra' => 0, 'bar_type' => 'viejo'],
+                ],
+            ], [
+                'id' => 'g_extra', 'nombre' => 'Extras', 'requerido' => false, 'multiple' => true, 'min_selecciones' => 0, 'max_selecciones' => 2,
+                'opciones' => [
+                    ['id' => 'o_fruta', 'nombre' => 'Fruta', 'precio_extra' => 10, 'bar_type' => 'coctel'],
+                ],
+            ]],
+        ]);
+    }
+
+    private function conOpciones(PedidoItem $item, array $opciones): PedidoItem
+    {
+        $item->update(['opciones_seleccionadas' => $opciones]);
+
+        return $item;
+    }
+
+    public function test_la_opcion_manda_sobre_el_tipo_del_producto(): void
+    {
+        $clericot = $this->clericot();
+        $pedido = $this->pedido(['mesero_id' => $this->beto->id]);
+        $this->conOpciones($this->item($pedido, $clericot, 2, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_jarra', 'bar_type' => 'pitcher']]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_copa']]);
+
+        $this->cobrar($pedido);
+
+        $logs = MeseroPointsLog::orderBy('id')->get(['category', 'points']);
+        $this->assertSame([['pitcher', 50], ['coctel', 10]], $logs->map(fn ($l) => [$l->category, $l->points])->all());
+    }
+
+    public function test_varias_opciones_con_tipo_gana_la_de_mas_puntos_y_genera_un_solo_log(): void
+    {
+        $clericot = $this->clericot();
+        $pedido = $this->pedido(['mesero_id' => $this->beto->id]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [
+            ['grupo_id' => 'g_extra', 'opcion_id' => 'o_fruta', 'bar_type' => 'coctel'],
+            ['grupo_id' => 'g_tam', 'opcion_id' => 'o_jarra', 'bar_type' => 'pitcher'],
+        ]);
+
+        $this->cobrar($pedido);
+        $this->cobrar($pedido);
+
+        $this->assertSame(1, MeseroPointsLog::count());
+        $this->assertSame('pitcher', MeseroPointsLog::first()->category);
+        $this->assertSame(25, MeseroPointsLog::first()->points);
+    }
+
+    public function test_tipo_de_opcion_inactivo_o_inexistente_usa_el_del_producto(): void
+    {
+        $clericot = $this->clericot();
+        $pedido = $this->pedido(['mesero_id' => $this->beto->id]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_raro', 'bar_type' => 'viejo']]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_x', 'bar_type' => 'no-existe']]);
+
+        $this->cobrar($pedido);
+
+        $this->assertSame(['coctel', 'coctel'], MeseroPointsLog::orderBy('id')->pluck('category')->all());
+    }
+
+    public function test_producto_sin_tipo_cuenta_si_la_opcion_lo_trae_y_comida_nunca(): void
+    {
+        $clericot = $this->clericot();
+        $clericot->update(['bar_type' => null]);
+        $pedido = $this->pedido(['mesero_id' => $this->beto->id]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_copa']]);
+        $this->conOpciones($this->item($pedido, $clericot, 1, $this->beto->id), [['grupo_id' => 'g_tam', 'opcion_id' => 'o_jarra', 'bar_type' => 'pitcher']]);
+        $this->conOpciones($this->item($pedido, $this->roll, 1, $this->beto->id), [['grupo_id' => 'x', 'opcion_id' => 'y', 'bar_type' => 'pitcher']]);
+
+        $this->cobrar($pedido);
+
+        $this->assertSame(['pitcher'], MeseroPointsLog::pluck('category')->all());
+    }
+
+    public function test_la_captura_copia_el_tipo_de_la_opcion_al_pedido(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 16:00:00', 'America/Mexico_City'));
+        Setting::setGroup('pedidos', ['captura_personal' => 'true']);
+        $clericot = $this->clericot();
+
+        $resp = $this->actingAs($this->user('oficina'), 'sanctum')->postJson('/api/staff/pedidos', [
+            'canal_origen' => 'mesa',
+            'tipo_entrega' => 'mesa',
+            'mesa_id' => Mesa::firstOrFail()->id,
+            'items' => [['producto_id' => $clericot->id, 'cantidad' => 1, 'opciones' => [['grupo_id' => 'g_tam', 'opcion_id' => 'o_jarra']]]],
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        Carbon::setTestNow();
+
+        $item = PedidoItem::where('pedido_id', $resp->json('pedido.id'))->firstOrFail();
+        $this->assertSame('pitcher', $item->opciones_seleccionadas[0]['bar_type']);
+        $this->assertEquals(210, $item->precio_unitario);
+    }
+
+    public function test_admin_conserva_ids_de_opciones_y_descarta_tipos_inexistentes(): void
+    {
+        $clericot = $this->clericot();
+        $grupos = $this->actingAs($this->user('admin'), 'sanctum')->getJson("/api/admin/menu/{$clericot->id}")->assertOk()->json('optionGroups')
+            ?? $this->actingAs($this->user('admin'), 'sanctum')->getJson("/api/admin/menu/{$clericot->id}")->json('data.optionGroups');
+        $grupos[0]['opciones'][0]['bar_type'] = 'inventado';
+
+        $this->actingAs($this->user('admin'), 'sanctum')->putJson("/api/admin/menu/{$clericot->id}", ['optionGroups' => $grupos])->assertSuccessful();
+
+        $guardado = $clericot->fresh()->grupos_opciones;
+        $this->assertSame(['o_copa', 'o_jarra', 'o_raro'], array_column($guardado[0]['opciones'], 'id'));
+        $this->assertNull($guardado[0]['opciones'][0]['bar_type']);
+        $this->assertSame('pitcher', $guardado[0]['opciones'][1]['bar_type']);
     }
 }

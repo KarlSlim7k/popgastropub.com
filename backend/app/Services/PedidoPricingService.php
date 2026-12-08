@@ -59,11 +59,14 @@ class PedidoPricingService
                     if (! is_array($opt)) {
                         continue;
                     }
+                    $barType = trim((string) ($opt['bar_type'] ?? ''));
                     $options[] = [
                         'id' => (string) ($opt['id'] ?? ('opt_' . ($gIdx + 1) . '_' . ($oIdx + 1))),
                         'nombre' => trim((string) ($opt['nombre'] ?? $opt['name'] ?? 'Opción')),
                         'precio_extra' => round((float) ($opt['precio_extra'] ?? $opt['price_extra'] ?? $opt['precio'] ?? 0), 2),
                         'disponible' => array_key_exists('disponible', $opt) ? (bool) $opt['disponible'] : true,
+                        // Tipo Bar Stars de esta presentación (p. ej. jarra = pitcher); null = el del producto.
+                        'bar_type' => $barType !== '' ? mb_substr($barType, 0, 50) : null,
                     ];
                 }
             }
@@ -178,13 +181,14 @@ class PedidoPricingService
                         }
                         $extra = (float) ($validOpt['precio_extra'] ?? 0);
                         $precioOpciones += $extra;
-                        $resolvedOptions[] = [
+                        $resolvedOptions[] = array_filter([
                             'grupo_id' => $grupoId,
                             'nombre_grupo' => $grupo['nombre'],
                             'opcion_id' => (string) $validOpt['id'],
                             'nombre_opcion' => $validOpt['nombre'],
                             'precio_extra' => round($extra, 2),
-                        ];
+                            'bar_type' => $validOpt['bar_type'] ?? null,
+                        ], fn ($v) => $v !== null);
                     }
                 }
             }

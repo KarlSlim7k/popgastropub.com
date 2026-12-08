@@ -11,11 +11,17 @@ import { IconPicker } from "@/components/ui/IconPicker";
 import { CATEGORY_ICONS, categoryIcon } from "@/lib/category-icons";
 
 interface OptionItem {
+  /** Se conserva al editar: los pedidos y carritos guardan este id. */
+  id?: string;
   name: string;
   price_extra: number;
+  disponible?: boolean;
+  /** Tipo Bar Stars de esta opción (p. ej. jarra = pitcher); vacío = el del producto. */
+  bar_type?: string | null;
 }
 
 interface OptionGroup {
+  id?: string;
   group_name: string;
   required: boolean;
   multiple: boolean;
@@ -57,6 +63,11 @@ interface CategoryModel {
   is_bar_stars?: boolean;
   estacion?: "cocina" | "barra" | "barra2";
   sort_order?: number;
+}
+
+/** Id único para grupos u opciones nuevas: el servidor no debe numerarlas por posición. */
+function nuevoId(prefijo: "g" | "o"): string {
+  return `${prefijo}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
 interface DrinkType {
@@ -170,6 +181,7 @@ export default function AdminGestionMenuPage() {
   const openEditProduct = (item: MenuItem) => {
     const rawGroups = (item.optionGroups || item.grupos_opciones || []) as any[];
     const mappedGroups: OptionGroup[] = rawGroups.map((g) => ({
+      id: g.id,
       group_name: g.group_name ?? g.nombre ?? "Opciones",
       required: Boolean(g.required ?? g.requerido ?? false),
       multiple: Boolean(g.multiple ?? true),
@@ -177,8 +189,11 @@ export default function AdminGestionMenuPage() {
       max: Number(g.max ?? g.max_selecciones ?? 1),
       options: Array.isArray(g.options ?? g.opciones)
         ? (g.options ?? g.opciones).map((o: any) => ({
+            id: o.id,
             name: o.name ?? o.nombre ?? "",
             price_extra: Number(o.price_extra ?? o.precio_extra ?? 0),
+            disponible: o.disponible ?? true,
+            bar_type: o.bar_type ?? null,
           }))
         : [],
     }));
@@ -246,12 +261,13 @@ export default function AdminGestionMenuPage() {
       optionGroups: [
         ...groups,
         {
+          id: nuevoId("g"),
           group_name: "Nuevo Grupo",
           required: false,
           multiple: true,
           min: 0,
           max: 2,
-          options: [{ name: "Opción 1", price_extra: 0 }],
+          options: [{ id: nuevoId("o"), name: "Opción 1", price_extra: 0 }],
         },
       ],
     });
@@ -271,7 +287,7 @@ export default function AdminGestionMenuPage() {
 
   const addOptionItem = (gIdx: number) => {
     const groups = [...(form.optionGroups || [])];
-    groups[gIdx].options.push({ name: "Nueva opción", price_extra: 0 });
+    groups[gIdx].options.push({ id: nuevoId("o"), name: "Nueva opción", price_extra: 0 });
     setForm({ ...form, optionGroups: groups });
   };
 
@@ -923,6 +939,22 @@ export default function AdminGestionMenuPage() {
                                 onChange={(e) => updateOptionItem(gIdx, oIdx, { price_extra: Number(e.target.value) })}
                                 className="w-24 desk:w-32 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none font-mono"
                               />
+                              {isBarStarsCategory && drinkTypes.length > 0 && (
+                                <select
+                                  aria-label="Tipo Bar Stars de la opción"
+                                  title="Tipo Bar Stars de esta opción (vacío = el del producto)"
+                                  value={opt.bar_type ?? ""}
+                                  onChange={(e) => updateOptionItem(gIdx, oIdx, { bar_type: e.target.value || null })}
+                                  className="w-32 desk:w-40 bg-pop-cardGreen border border-white/10 rounded-lg p-2 text-xs text-white outline-none"
+                                >
+                                  <option value="">Tipo del producto</option>
+                                  {drinkTypes.map((dt) => (
+                                    <option key={dt.slug} value={dt.slug}>
+                                      {dt.label} ({dt.points} pts)
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => removeOptionItem(gIdx, oIdx)}
