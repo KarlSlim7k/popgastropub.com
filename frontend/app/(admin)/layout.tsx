@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RequireRole } from "@/lib/auth-provider";
 import AdminSidebar from "@/components/ui/AdminSidebar";
+import { CampanaEventos } from "@/components/eventos/EventosEnVivo";
 
 export default function AdminLayout({
   children,
@@ -24,12 +25,15 @@ export default function AdminLayout({
               CONTROL CENTRAL
             </span>
           </div>
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="text-pop-gold p-2 hover:bg-white/5 rounded-lg transition-colors"
-          >
-            <span className="material-symbols-outlined text-2xl">menu</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <CampanaEventos soloMovil />
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="text-pop-gold p-2 hover:bg-white/5 rounded-lg transition-colors"
+            >
+              <span className="material-symbols-outlined text-2xl">menu</span>
+            </button>
+          </div>
         </header>
 
         <AdminSidebar

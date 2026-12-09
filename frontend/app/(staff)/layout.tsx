@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RequireRole, useAuth } from "@/lib/auth-provider";
 import StaffSidebar from "@/components/ui/StaffSidebar";
 import StaffBottomNav from "@/components/ui/StaffBottomNav";
+import { CampanaEventos } from "@/components/eventos/EventosEnVivo";
 
 function StaffLayoutInner({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -30,6 +31,7 @@ function StaffLayoutInner({ children }: { children: React.ReactNode }) {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <CampanaEventos soloMovil />
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-pop-orange to-pop-gold p-[1.5px] flex-shrink-0">
             <div className="w-full h-full rounded-full bg-pop-black flex items-center justify-center text-pop-gold font-bold text-[10px] uppercase">
               {userInitials}
