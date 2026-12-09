@@ -172,6 +172,8 @@ class RolesPermisosTest extends TestCase
                 // F7: comandas por estación; hoja SR e impresión automática solo oficina.
                 str_contains($uri, '/comanda/') => ['mesero', 'oficina', 'cocina', 'barra', 'admin'],
                 str_ends_with($uri, '/hoja-sr'), $uri === 'api/staff/comandas/auto' => ['oficina', 'admin'],
+                // Captura rápida y estado en vivo: permisos pedidos.capturar / cambiar_estado (los tres roles de pedidos).
+                str_starts_with($uri, 'api/staff/captura/') => ['mesero', 'oficina', 'admin'],
                 str_starts_with($uri, 'api/staff/pedidos'), $uri === 'api/staff/catalogo-interno' => ['mesero', 'oficina', 'admin'],
                 str_starts_with($uri, 'api/staff/'), str_starts_with($uri, 'api/ranking') => ['mesero', 'admin'],
                 default => null,
