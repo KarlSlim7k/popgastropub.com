@@ -51,6 +51,7 @@ class ReservaController extends Controller
         }
 
         $reserva = Reserva::create($validated);
+        \App\Services\EventoService::emitir('reserva', ['admin', 'mesero'], 'Reserva nueva', "{$reserva->nombre} · {$reserva->personas} personas · {$reserva->fecha} {$reserva->hora}", '/staff/reservaciones');
 
         Log::channel('single')->info('NUEVA_RESERVA', [
             'id' => $reserva->id,

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth, fetchAPI } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Image from "next/image";
@@ -103,12 +104,9 @@ export default function PuntosPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!token) return;
-
+  useLiveSync(() => {
     async function fetchData() {
       try {
-        setLoading(true);
         const [pointsRes, tierRes, historyRes] = await Promise.all([
           fetchWithAuth<any>("/loyalty/points", token),
           fetchWithAuth<any>("/loyalty/tier", token),
@@ -154,8 +152,8 @@ export default function PuntosPage() {
       }
     }
 
-    fetchData();
-  }, [token]);
+    return fetchData();
+  }, { enabled: !!token, intervalMs: 15000 });
 
   const userPoints = points;
   const nextTierPoints =

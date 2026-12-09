@@ -61,7 +61,7 @@ export default function AdminFacturacionPage() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") fetchFacturas(page, true);
-    }, 60_000);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [fetchFacturas, page]);
 

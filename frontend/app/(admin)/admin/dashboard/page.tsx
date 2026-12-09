@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { fetchWithAuth } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 import { getAuthSession } from "@/lib/auth-session";
 
 interface KPIData { label: string; value: string; trend: string; icon: string; }
@@ -20,11 +21,11 @@ export default function AdminDashboardPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const { refresh } = useLiveSync(() => {
     const session = getAuthSession();
     if (!session) { setLoading(false); return; }
 
-    Promise.all([
+    return Promise.all([
       fetchWithAuth<DashboardData>("/admin/dashboard", session.token),
       fetchWithAuth<ChartItem[]>(`/admin/dashboard/chart-data?period=${chartPeriod}`, session.token),
       fetchWithAuth<SalesMixItem[]>("/admin/dashboard/sales-mix", session.token),
@@ -44,7 +45,9 @@ export default function AdminDashboardPage() {
       setTopWaiters(waiters);
       setMenuItems(menu);
     }).catch(() => {}).finally(() => setLoading(false));
-  }, [chartPeriod]);
+  }, { intervalMs: 15000 });
+
+  useEffect(() => { refresh(); }, [chartPeriod, refresh]);
 
   const maxBar = Math.max(...barData.map(d => d.value), 1);
 

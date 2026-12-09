@@ -97,7 +97,7 @@ export default function AdminReservasPage() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") load(page, true);
-    }, 60_000);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [load, page]);
 

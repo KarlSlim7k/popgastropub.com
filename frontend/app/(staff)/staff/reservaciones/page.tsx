@@ -36,7 +36,7 @@ export default function StaffReservationsPage() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") fetchData(true);
-    }, 60_000);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [fetchData]);
 

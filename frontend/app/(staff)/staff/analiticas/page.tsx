@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 import { Icon } from "@/components/ui/Icon";
 
 interface AnalyticsData {
@@ -28,15 +29,14 @@ export default function StaffAnalyticsPage() {
   const [pointsLog, setPointsLog] = useState<{ id: number; category: string; points: number; multiplier: number; status: 'pending' | 'approved' | 'rejected'; created_at: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  useLiveSync(() => {
     if (!session?.token) return;
-    setLoading(true);
-    Promise.all([
+    return Promise.all([
       fetchWithAuth<AnalyticsData>('/staff/analytics', session.token).then(setData).catch(() => {}),
       fetchWithAuth<TicketItem[]>('/staff/tickets', session.token).then(setTickets).catch(() => {}),
       fetchWithAuth<any[]>('/ranking/history', session.token).then(setPointsLog).catch(() => {}),
     ]).finally(() => setLoading(false));
-  }, [session?.token]);
+  }, { enabled: !!session?.token, intervalMs: 15000 });
 
   const categorias = data?.categorias || [];
   const maxPoints = Math.max(...categorias.map(c => c.points), 1);

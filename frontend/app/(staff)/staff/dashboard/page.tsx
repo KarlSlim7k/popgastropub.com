@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 
 interface RankingUser {
   name: string;
@@ -57,21 +58,17 @@ export default function WaiterDashboardPage() {
 
   const userName = session?.user?.name || "Mesero";
 
-  useEffect(() => {
+  useLiveSync(() => {
     const authToken = token;
     if (!authToken) return;
-    let cancelled = false;
-
     async function loadData(activeToken: string) {
       try {
-        setRankingLoading(true);
         const [rankingData, dashData, notifs] = await Promise.all([
           fetchWithAuth<Mesero[]>("/ranking", activeToken),
           fetchWithAuth<{ stats: DashStats }>("/staff/dashboard", activeToken).catch(() => null),
           fetchWithAuth<Notification[]>("/staff/notificaciones", activeToken).catch(() => []),
         ]);
-        if (cancelled) return;
-
+        
         const sorted = [...rankingData].sort((a, b) => b.puntos - a.puntos);
         setMeseros(sorted);
 
@@ -84,13 +81,12 @@ export default function WaiterDashboardPage() {
           setMyPosition(idx >= 0 ? idx + 1 : null);
         }
       } catch {} finally {
-        if (!cancelled) setRankingLoading(false);
+        setRankingLoading(false);
       }
     }
 
-    loadData(authToken);
-    return () => { cancelled = true; };
-  }, [token, userEmail]);
+    return loadData(authToken);
+  }, { enabled: !!token, intervalMs: 10000 });
 
   const topMesero = useMemo(() => meseros[0] || null, [meseros]);
 

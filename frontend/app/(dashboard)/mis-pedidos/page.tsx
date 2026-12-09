@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 
 export default function MisPedidosPage() {
   const { session } = useAuth();
@@ -14,21 +15,24 @@ export default function MisPedidosPage() {
   const token = session?.token || "";
 
   useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    fetchWithAuth<any>("/mis-pedidos", token)
-      .then((res) => {
-        const list = Array.isArray(res) ? res : res?.data || [];
-        setPedidos(list);
-      })
-      .catch((err) => {
-        setErrorMsg(err.message || "No se pudieron cargar tus pedidos.");
-      })
-      .finally(() => setLoading(false));
+    if (!token) setLoading(false);
   }, [token]);
+
+  // Se actualiza solo: el cliente ve los cambios de estado sin recargar.
+  useLiveSync(
+    () =>
+      fetchWithAuth<any>("/mis-pedidos", token)
+        .then((res) => {
+          setPedidos(Array.isArray(res) ? res : res?.data || []);
+          setErrorMsg(null);
+        })
+        .catch((err) => {
+          setErrorMsg(err.message || "No se pudieron cargar tus pedidos.");
+          throw err;
+        })
+        .finally(() => setLoading(false)),
+    { enabled: !!token, intervalMs: 8000 },
+  );
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-white pt-28 pb-32 px-4 md:px-8">

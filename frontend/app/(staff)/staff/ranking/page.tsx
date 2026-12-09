@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-provider';
 import { fetchWithAuth } from '@/lib/api';
+import { useLiveSync } from '@/lib/useLiveSync';
 import { Icon } from "@/components/ui/Icon";
 
 interface RankingUser {
@@ -52,40 +53,33 @@ export default function RankingPage() {
   const [error, setError] = useState<string | null>(null);
   const [miRanking, setMiRanking] = useState<{ position: number; tier: string; progress: number; puntos_totales: number } | null>(null);
 
-  useEffect(() => {
+  useLiveSync(() => {
     const authToken = token;
     if (!authToken) return;
 
-    let cancelled = false;
-
     async function loadRanking(activeToken: string) {
       try {
-        setLoading(true);
         setError(null);
         const [data, personal] = await Promise.all([
           fetchWithAuth<Mesero[]>('/ranking', activeToken),
           fetchWithAuth<any>('/staff/mi-ranking', activeToken).catch(() => null),
         ]);
-        if (!cancelled) {
+        {
           const sorted = [...data].sort((a, b) => b.puntos - a.puntos);
           setMeseros(sorted);
           if (personal) setMiRanking(personal);
         }
       } catch (err: any) {
-        if (!cancelled) {
+        {
           setError(err?.message || 'Error al cargar el ranking');
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       }
     }
 
-    loadRanking(authToken);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+    return loadRanking(authToken);
+  }, { enabled: !!token, intervalMs: 10000 });
 
   const topThree = useMemo(() => meseros.slice(0, 3), [meseros]);
   const rest = useMemo(() => meseros.slice(3), [meseros]);

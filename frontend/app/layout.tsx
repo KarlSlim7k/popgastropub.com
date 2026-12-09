@@ -4,6 +4,7 @@ import CustomCursor from '../components/ui/CustomCursor'
 import ToasterProvider from '@/components/ui/ToasterProvider'
 import ModalViewport from '@/components/ui/ModalViewport'
 import { AuthProvider } from '@/lib/auth-provider'
+import EventosEnVivo from '@/components/eventos/EventosEnVivo'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -53,6 +54,7 @@ export default function RootLayout({
         <AuthProvider>
           <CustomCursor />
           <ToasterProvider />
+          <EventosEnVivo />
           <ModalViewport />
           {children}
         </AuthProvider>

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth, openAuthenticatedFile } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 import { useEffect, useState } from "react";
 
 interface Factura {
@@ -38,16 +39,18 @@ export default function MisFacturasPage() {
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
 
-  useEffect(() => {
-    if (!token) return;
-
+  useLiveSync(() => {
     async function fetchFacturas() {
       try {
-        setLoading(true);
         const data = await fetchWithAuth<FacturasResponse>("/facturas?page=1", token);
-        setFacturas(data?.data ?? []);
-        setPage(data?.meta?.current_page ?? 1);
-        setLastPage(data?.meta?.last_page ?? 1);
+        const primera = data?.data ?? [];
+        // Si ya se cargaron más páginas, solo se refresca la primera sin perder el resto.
+        setFacturas((prev) => {
+          const ids = new Set(primera.map((f) => f.id));
+          return [...primera, ...prev.filter((f) => !ids.has(f.id) && prev.indexOf(f) >= primera.length)];
+        });
+        setLastPage((lp) => Math.max(lp, data?.meta?.last_page ?? 1));
+        setError(null);
       } catch (err: any) {
         setError(err?.message || "Error al cargar facturas");
       } finally {
@@ -55,8 +58,8 @@ export default function MisFacturasPage() {
       }
     }
 
-    fetchFacturas();
-  }, [token]);
+    return fetchFacturas();
+  }, { enabled: !!token, intervalMs: 10000 });
 
   const loadMore = async () => {
     if (!token || page >= lastPage) return;

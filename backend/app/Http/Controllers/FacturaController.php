@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SendFacturaToAccountant;
 use App\Http\Resources\FacturaResource;
 use App\Models\Factura;
+use App\Services\EventoService;
 use App\Services\TicketStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -65,6 +66,7 @@ class FacturaController extends Controller
         }
 
         SendFacturaToAccountant::dispatch($factura);
+        EventoService::emitir('factura', EventoService::rolesCon('facturas.ver'), 'Factura nueva', ($factura->razon_social ?? '') . ' · ' . ($factura->rfc ?? ''), '/admin/facturacion');
 
         return response()->json([
             'factura' => new FacturaResource($factura->fresh()),

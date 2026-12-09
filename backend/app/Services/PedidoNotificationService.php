@@ -12,6 +12,52 @@ use App\Support\Permissions;
 
 class PedidoNotificationService
 {
+    /** Avisos en vivo (sonido/campana) para el personal, según el pedido recién creado. */
+    private static function emitirEventosNuevoPedido(Pedido $pedido, string $title, string $body): void
+    {
+        EventoService::emitir(
+            'pedido_nuevo',
+            EventoService::rolesCon('pedidos.ver_tablero'),
+            $title,
+            $body,
+            '/staff/pedidos',
+            ['pedido_id' => $pedido->id, 'folio' => $pedido->folio],
+            null,
+            false // notifyNewOrder ya envía este push
+        );
+
+        if ($pedido->metodo_pago === 'transferencia') {
+            EventoService::emitir(
+                'pago_pendiente',
+                EventoService::rolesCon('pedidos.validar_spei'),
+                'Pago por validar #' . ($pedido->folio ?? $pedido->id),
+                'Transferencia con comprobante por revisar.',
+                '/staff/pedidos',
+                ['pedido_id' => $pedido->id]
+            );
+        }
+
+        if (in_array($pedido->estado, KdsService::ESTADOS_PEDIDO_VISIBLES, true)) {
+            self::emitirComandas($pedido);
+        }
+    }
+
+    /** Un aviso por estación (cocina/barra/barra2) que tenga ítems en el pedido. */
+    private static function emitirComandas(Pedido $pedido): void
+    {
+        $estaciones = $pedido->itemsRelation()->whereNotNull('estacion')->distinct()->pluck('estacion');
+        foreach ($estaciones as $estacion) {
+            EventoService::emitir(
+                'comanda',
+                EventoService::rolesCon('kds.' . $estacion, true),
+                'Comanda nueva #' . ($pedido->folio ?? $pedido->id),
+                'Nuevos ítems para ' . $estacion . '.',
+                '/' . $estacion,
+                ['pedido_id' => $pedido->id, 'estacion' => $estacion]
+            );
+        }
+    }
+
     public static function notifyNewOrder(Pedido $pedido): void
     {
         $tipoLabel = match ($pedido->tipo_entrega) {
@@ -21,6 +67,8 @@ class PedidoNotificationService
         };
         $title = 'Nuevo Pedido #' . ($pedido->folio ?? $pedido->id);
         $body = sprintf('%s · Total: $%s MXN', $tipoLabel, number_format((float) $pedido->total, 2));
+
+        self::emitirEventosNuevoPedido($pedido, $title, $body);
 
         try {
             $meseros = Mesero::where('activo', true)->get();
@@ -59,6 +107,32 @@ class PedidoNotificationService
 
     public static function notifyStatusChange(Pedido $pedido): void
     {
+        $folio = $pedido->folio ?? $pedido->id;
+        if ($pedido->estado === 'listo') {
+            EventoService::emitir(
+                'pedido_listo',
+                EventoService::rolesCon('pedidos.ver_tablero'),
+                'Pedido listo #' . $folio,
+                'Listo para entregar o enviar.',
+                '/staff/pedidos',
+                ['pedido_id' => $pedido->id]
+            );
+        } elseif ($pedido->estado === 'confirmado') {
+            self::emitirComandas($pedido);
+        }
+        if ($pedido->user_id) {
+            EventoService::emitir(
+                'pedido_estado',
+                [],
+                'Pedido #' . $folio,
+                'Tu pedido cambió a: ' . str_replace('_', ' ', (string) $pedido->estado),
+                '/pedido/' . $pedido->folio,
+                ['pedido_id' => $pedido->id, 'estado' => $pedido->estado],
+                $pedido->user_id,
+                false // el cliente ya recibe su push más abajo
+            );
+        }
+
         if (! $pedido->user_id) {
             return;
         }

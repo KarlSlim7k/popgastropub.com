@@ -117,6 +117,7 @@ class PedidoClienteController extends Controller
         }
 
         SendFacturaToAccountant::dispatch($factura);
+        \App\Services\EventoService::emitir('factura', \App\Services\EventoService::rolesCon('facturas.ver'), 'Factura nueva', ($factura->razon_social ?? '') . ' · ' . ($factura->rfc ?? ''), '/admin/facturacion');
 
         return response()->json([
             'factura' => new FacturaResource($factura->fresh()),

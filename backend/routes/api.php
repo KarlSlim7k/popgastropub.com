@@ -182,6 +182,10 @@ Route::middleware(['auth:sanctum', 'token.full'])->group(function () {
     Route::get('/meseros/para-calificar', [MeseroRatingController::class, 'meseros']);
     Route::post('/meseros/calificar', [MeseroRatingController::class, 'store']);
 
+    // Centro de eventos en vivo (sonido/campana por rol)
+    Route::get('/eventos', [\App\Http\Controllers\EventoController::class, 'index'])
+        ->middleware('throttle:admin-api');
+
     // Push notifications
     Route::post('/push/subscribe', [PushNotificationController::class, 'subscribe']);
     Route::post('/push/unsubscribe', [PushNotificationController::class, 'unsubscribe']);

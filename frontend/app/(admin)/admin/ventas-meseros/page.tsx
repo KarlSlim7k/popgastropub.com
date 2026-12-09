@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth-provider";
+import { useLiveSync } from "@/lib/useLiveSync";
 
 type SaleStatus = "pending" | "approved" | "rejected";
 
@@ -44,6 +45,15 @@ export default function VentasMeserosPage() {
   useEffect(() => {
     loadSales();
   }, [loadSales]);
+
+  // Las ventas por aprobar aparecen solas, sin parpadeo de carga.
+  useLiveSync(
+    async () => {
+      if (!session?.token) return;
+      setSales(await fetchWithAuth<StaffSale[]>(`/admin/staff-sales?status=${status}`, session.token));
+    },
+    { enabled: !!session?.token, intervalMs: 8000 },
+  );
 
   const review = async (sale: StaffSale, action: "approve" | "reject") => {
     if (!session?.token) return;

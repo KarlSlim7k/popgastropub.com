@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/auth-provider";
 import { fetchWithAuth } from "@/lib/api";
+import { useLiveSync } from "@/lib/useLiveSync";
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { isClosed, getCloseTime, SCHEDULE_TEXT } from "@/lib/business-hours";
@@ -40,8 +41,6 @@ export default function ReservasPage() {
 
   const fetchReservas = useCallback(async () => {
     if (!token) return;
-    setLoading(true);
-    setError(null);
     try {
       const data = await fetchWithAuth<{ data?: Reserva[]; reservas?: Reserva[] }>(
         "/reservas",
@@ -49,6 +48,7 @@ export default function ReservasPage() {
       );
       const list = Array.isArray(data) ? data : data.data ?? data.reservas ?? [];
       setReservas(list);
+      setError(null);
     } catch (err: any) {
       setError(err?.message || "No se pudieron cargar las reservas");
     } finally {
@@ -67,9 +67,7 @@ export default function ReservasPage() {
     }
   }, [session]);
 
-  useEffect(() => {
-    fetchReservas();
-  }, [fetchReservas]);
+  useLiveSync(fetchReservas, { enabled: !!token, intervalMs: 10000 });
 
   useEffect(() => {
     if (!toast) return;

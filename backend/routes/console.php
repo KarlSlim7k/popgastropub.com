@@ -28,6 +28,14 @@ Schedule::command('loyalty:expire-points --days=60')
     ->withoutOverlapping()
     ->onOneServer();
 
+Artisan::command('eventos:purgar', function () {
+    $this->info('Eventos purgados: ' . \App\Services\EventoService::purgar());
+})->purpose('Elimina eventos en vivo con más de 7 días');
+
+Schedule::command('eventos:purgar')
+    ->dailyAt('04:30')
+    ->onOneServer();
+
 Schedule::command('db:backup')
     ->dailyAt('04:00')
     ->withoutOverlapping()
