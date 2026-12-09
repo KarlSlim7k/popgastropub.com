@@ -5,20 +5,38 @@ import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
 
-const navItems = [
-  { label: "Mi Dashboard", href: "/staff/dashboard", icon: "dashboard" },
-  { label: "Registrar Venta", href: "/staff/ventas", icon: "local_bar" },
-  { label: "QR de Puntos", href: "/staff/qr", icon: "qr_code_2" },
+type NavItem = { label: string; href: string; icon: string };
+type NavSection = { title?: string; items: NavItem[] };
+
+const navSections: NavSection[] = [
   {
-    label: "Reservaciones",
-    href: "/staff/reservaciones",
-    icon: "calendar_month",
+    items: [
+      { label: "Mi Dashboard", href: "/staff/dashboard", icon: "dashboard" },
+      { label: "Analíticas", href: "/staff/analiticas", icon: "monitoring" },
+    ],
   },
-  { label: "Carta / Menú", href: "/staff/menu", icon: "restaurant_menu" },
-  { label: "Ranking POP Stars", href: "/staff/ranking", icon: "star" },
-  { label: "Nuevo Pedido", href: "/staff/capturar", icon: "add_circle" },
-  { label: "Gestión Pedidos", href: "/staff/pedidos", icon: "point_of_sale" },
-  { label: "Analíticas", href: "/staff/analiticas", icon: "monitoring" },
+  {
+    title: "Pedidos",
+    items: [
+      { label: "Nuevo Pedido", href: "/staff/capturar", icon: "add_circle" },
+      { label: "Gestión Pedidos", href: "/staff/pedidos", icon: "point_of_sale" },
+    ],
+  },
+  {
+    title: "Salón",
+    items: [
+      { label: "Reservaciones", href: "/staff/reservaciones", icon: "calendar_month" },
+      { label: "Carta / Menú", href: "/staff/menu", icon: "restaurant_menu" },
+    ],
+  },
+  {
+    title: "Bar Stars",
+    items: [
+      { label: "Registrar Venta", href: "/staff/ventas", icon: "local_bar" },
+      { label: "QR de Puntos", href: "/staff/qr", icon: "qr_code_2" },
+      { label: "Ranking POP Stars", href: "/staff/ranking", icon: "star" },
+    ],
+  },
 ];
 
 interface StaffSidebarProps {
@@ -97,38 +115,48 @@ export default function StaffSidebar({ isOpen, onClose }: StaffSidebarProps) {
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 px-4 py-4 space-y-2 overflow-y-auto overscroll-contain">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={onClose}
-                className={`flex items-center gap-4 px-4 py-3.5 rounded-lg transition-all duration-300 group ${
-                  isActive
-                    ? "bg-pop-gold/10 text-pop-gold"
-                    : "text-gray-500 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <span
-                  className={`material-symbols-outlined text-2xl transition-transform group-hover:scale-110 ${
-                    isActive
-                      ? "text-pop-gold"
-                      : "text-gray-600 group-hover:text-pop-lightGold"
-                  }`}
-                  style={{
-                    fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
-                  }}
-                >
-                  {item.icon}
-                </span>
-                <span className="text-sm font-bold tracking-tight uppercase font-manrope">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
+        <div className="flex-1 min-h-0 px-4 py-2 space-y-3 overflow-y-auto overscroll-contain">
+          {navSections.map((section, idx) => (
+            <div key={section.title ?? idx} className="space-y-1">
+              {section.title && (
+                <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-[0.25em] text-pop-orange/80">
+                  {section.title}
+                </p>
+              )}
+              {section.items.map((item) => {
+                const isActive =
+                  pathname === item.href || pathname.startsWith(item.href + "/");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className={`flex items-center gap-4 px-4 py-2.5 rounded-lg transition-all duration-300 group ${
+                      isActive
+                        ? "bg-pop-gold/10 text-pop-gold"
+                        : "text-gray-500 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-2xl transition-transform group-hover:scale-110 ${
+                        isActive
+                          ? "text-pop-gold"
+                          : "text-gray-600 group-hover:text-pop-lightGold"
+                      }`}
+                      style={{
+                        fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
+                      }}
+                    >
+                      {item.icon}
+                    </span>
+                    <span className="text-sm font-bold tracking-tight uppercase font-manrope">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </div>
 
         {/* User Section with Dropdown */}
