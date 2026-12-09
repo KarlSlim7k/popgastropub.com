@@ -5,35 +5,76 @@ import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
 
-const navItems = [
-  { label: "Dashboard", href: "/admin/dashboard", icon: "dashboard" },
+type NavItem = { label: string; href: string; icon: string };
+type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
+
+const dashboardItem: NavItem = {
+  label: "Dashboard",
+  href: "/admin/dashboard",
+  icon: "dashboard",
+};
+
+const navGroups: NavGroup[] = [
   {
-    label: "Gestión Menú",
-    href: "/admin/gestion-menu",
+    id: "operacion",
+    label: "Operación",
+    icon: "storefront",
+    items: [
+      { label: "Gestión Pedidos", href: "/admin/pedidos", icon: "point_of_sale" },
+      { label: "Reservas", href: "/admin/reservas", icon: "event_seat" },
+      { label: "Mesas", href: "/admin/mesas", icon: "table_restaurant" },
+    ],
+  },
+  {
+    id: "menu",
+    label: "Menú",
     icon: "restaurant_menu",
+    items: [
+      { label: "Gestión Menú", href: "/admin/gestion-menu", icon: "restaurant_menu" },
+      { label: "Tipos Bebida", href: "/admin/tipos-bebida", icon: "local_drink" },
+    ],
   },
-  { label: "Tipos Bebida", href: "/admin/tipos-bebida", icon: "local_drink" },
   {
-    label: "Marketing y Campañas",
-    href: "/admin/promociones",
+    id: "marketing",
+    label: "Marketing",
     icon: "campaign",
+    items: [
+      { label: "Marketing y Campañas", href: "/admin/promociones", icon: "campaign" },
+      { label: "Newsletter", href: "/admin/newsletter", icon: "mail" },
+    ],
   },
-  { label: "Newsletter", href: "/admin/newsletter", icon: "mail" },
-  { label: "Puntos POP", href: "/admin/puntos", icon: "military_tech" },
-  { label: "Usuarios", href: "/admin/usuarios", icon: "group" },
-  { label: "Ranking Staff", href: "/admin/meseros", icon: "star" },
-  { label: "Ventas Bar Stars", href: "/admin/ventas-meseros", icon: "fact_check" },
-  { label: "Gestión Pedidos", href: "/admin/pedidos", icon: "point_of_sale" },
   {
-    label: "Periodos Ranking",
-    href: "/admin/ranking-periodos",
-    icon: "calendar_month",
+    id: "fidelidad",
+    label: "Fidelidad",
+    icon: "military_tech",
+    items: [
+      { label: "Puntos POP", href: "/admin/puntos", icon: "military_tech" },
+      { label: "Recompensas", href: "/admin/recompensas", icon: "redeem" },
+    ],
   },
-  { label: "Reservas", href: "/admin/reservas", icon: "event_seat" },
-  { label: "Mesas", href: "/admin/mesas", icon: "table_restaurant" },
-  { label: "Recompensas", href: "/admin/recompensas", icon: "redeem" },
-  { label: "Facturación", href: "/admin/facturacion", icon: "receipt_long" },
+  {
+    id: "bar-stars",
+    label: "Bar Stars",
+    icon: "star",
+    items: [
+      { label: "Ranking Staff", href: "/admin/meseros", icon: "star" },
+      { label: "Ventas Bar Stars", href: "/admin/ventas-meseros", icon: "fact_check" },
+      { label: "Periodos Ranking", href: "/admin/ranking-periodos", icon: "calendar_month" },
+    ],
+  },
+  {
+    id: "administracion",
+    label: "Administración",
+    icon: "admin_panel_settings",
+    items: [
+      { label: "Usuarios", href: "/admin/usuarios", icon: "group" },
+      { label: "Facturación", href: "/admin/facturacion", icon: "receipt_long" },
+    ],
+  },
 ];
+
+const isItemActive = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(href + "/");
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -45,6 +86,26 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const { session, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const activeGroupId = navGroups.find((g) =>
+    g.items.some((i) => isItemActive(pathname, i.href)),
+  )?.id;
+  const [openGroups, setOpenGroups] = useState<string[]>(
+    activeGroupId ? [activeGroupId] : [],
+  );
+
+  // Abre automáticamente el grupo de la ruta activa
+  useEffect(() => {
+    if (activeGroupId) {
+      setOpenGroups((prev) =>
+        prev.includes(activeGroupId) ? prev : [...prev, activeGroupId],
+      );
+    }
+  }, [activeGroupId]);
+
+  const toggleGroup = (id: string) =>
+    setOpenGroups((prev) =>
+      prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id],
+    );
 
   const userName = session?.user?.name || "Admin User";
   const userInitials = userName
@@ -111,36 +172,96 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 px-4 py-4 space-y-2 overflow-y-auto overscroll-contain">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
+        <div className="flex-1 min-h-0 px-4 py-4 space-y-1 overflow-y-auto overscroll-contain">
+          {(() => {
+            const active = isItemActive(pathname, dashboardItem.href);
             return (
               <Link
-                key={item.label}
-                href={item.href}
+                href={dashboardItem.href}
                 onClick={onClose}
-                className={`flex items-center gap-4 px-4 py-3.5 rounded-lg transition-all duration-300 group ${
-                  isActive
+                className={`flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-300 group ${
+                  active
                     ? "bg-pop-gold/10 text-pop-gold"
                     : "text-gray-500 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <span
-                  className={`material-symbols-outlined text-2xl transition-transform group-hover:scale-110 ${
-                    isActive
-                      ? "text-pop-gold"
-                      : "text-gray-600 group-hover:text-pop-lightGold"
+                  className={`material-symbols-outlined text-2xl ${
+                    active ? "text-pop-gold" : "text-gray-600 group-hover:text-pop-lightGold"
                   }`}
-                  style={{
-                    fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
-                  }}
+                  style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }}
                 >
-                  {item.icon}
+                  {dashboardItem.icon}
                 </span>
                 <span className="text-sm font-bold tracking-tight uppercase font-manrope">
-                  {item.label}
+                  {dashboardItem.label}
                 </span>
               </Link>
+            );
+          })()}
+
+          {navGroups.map((group) => {
+            const open = openGroups.includes(group.id);
+            const hasActive = group.id === activeGroupId;
+            return (
+              <div key={group.id}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={open}
+                  className={`w-full flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-200 group ${
+                    hasActive
+                      ? "text-pop-gold"
+                      : "text-gray-500 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  <span
+                    className="material-symbols-outlined text-2xl"
+                    style={{ fontVariationSettings: hasActive ? "'FILL' 1" : "'FILL' 0" }}
+                  >
+                    {group.icon}
+                  </span>
+                  <span className="flex-1 text-left text-sm font-bold tracking-tight uppercase font-manrope">
+                    {group.label}
+                  </span>
+                  <span
+                    className={`material-symbols-outlined text-lg transition-transform duration-200 ${
+                      open ? "rotate-180" : ""
+                    }`}
+                  >
+                    expand_more
+                  </span>
+                </button>
+                {open && (
+                  <div className="ml-6 mt-1 mb-2 pl-3 border-l border-white/10 space-y-1">
+                    {group.items.map((item) => {
+                      const active = isItemActive(pathname, item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={onClose}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+                            active
+                              ? "bg-pop-gold/10 text-pop-gold"
+                              : "text-gray-500 hover:text-white hover:bg-white/5"
+                          }`}
+                        >
+                          <span
+                            className="material-symbols-outlined text-xl"
+                            style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }}
+                          >
+                            {item.icon}
+                          </span>
+                          <span className="text-[13px] font-bold tracking-tight uppercase font-manrope">
+                            {item.label}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
