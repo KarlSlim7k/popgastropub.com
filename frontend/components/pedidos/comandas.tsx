@@ -116,7 +116,7 @@ export function useComandas(widthMm: 58 | 80 = 58) {
 }
 
 const BOTON =
-  "flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D96725] px-3.5 py-2 text-[10px] font-black uppercase tracking-widest text-[#F2C894] hover:bg-[#732817]";
+  "flex min-h-12 lg:min-h-11 items-center gap-1.5 rounded-xl border border-[#D96725] px-4 lg:px-3.5 py-2 text-xs lg:text-[10px] font-black uppercase tracking-widest text-[#F2C894] hover:bg-[#732817]";
 
 export function BotonesComanda({
   pedidoId,

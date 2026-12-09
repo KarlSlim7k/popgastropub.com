@@ -9,9 +9,10 @@ import { CANAL_LABELS } from "@/lib/canales";
 import { puedeCobrar } from "@/lib/cobro";
 import { CobroBadge } from "@/components/cobro/CobroBadge";
 import Link from "next/link";
-import { useOrderSoundAlert } from "./useOrderSoundAlert";
+import { useOrderSoundAlert, useWakeLock } from "./useOrderSoundAlert";
 import { ThermalTicket, ThermalOrder } from "./ThermalTicket";
 import { KioskPrintHelpModal } from "./KioskPrintHelpModal";
+import { ConfirmSheet } from "./ConfirmSheet";
 import { BotonesComanda, useComandas, type ComandaDatos, type ComandaEstado } from "./comandas";
 import { BotonHojaSoftrestaurant } from "./HojaSoftrestaurant";
 
@@ -54,6 +55,13 @@ const ESTADO_BADGE: Record<string, string> = {
   cancelado: "bg-red-500/10 text-red-400 border border-red-500/20",
 };
 
+// Botones táctiles: ≥48px de alto en móvil/tableta; en escritorio (lg) conservan el tamaño compacto.
+const BTN_BASE =
+  "min-h-12 lg:min-h-0 rounded-xl px-4 py-2.5 lg:py-2 text-xs lg:text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all";
+const BTN_PRI = `${BTN_BASE} w-full sm:w-auto`;
+const BTN_SEC = BTN_BASE;
+const BTN_DANGER = `${BTN_BASE} bg-red-500/10 text-red-400 border border-red-500/20`;
+
 /** autoComandas: solo el tablero de oficina imprime solo las comandas nuevas. */
 export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boolean }) {
   const { session } = useAuth();
@@ -82,12 +90,16 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
   const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [showPrintHelp, setShowPrintHelp] = useState(false);
+  const [detalle, setDetalle] = useState<Record<string, boolean>>({});
+  const [masAcciones, setMasAcciones] = useState<Record<string, boolean>>({});
+  const [confirm, setConfirm] = useState<{ kind: "cancelar" | "eliminar"; pedido: Pedido } | null>(null);
 
   const [estEstimado, setEstEstimado] = useState<Record<string, number>>({});
   const [activeThermalOrder, setActiveThermalOrder] = useState<ThermalOrder | null>(null);
   const { imprimir: imprimirComanda, imprimirDatos, hojas } = useComandas(ticketWidthMm);
 
   const { unlockAudio, playChime } = useOrderSoundAlert(soundEnabled, counts.pendiente);
+  useWakeLock();
 
   useEffect(() => {
     fetchAPI<any>("/pedidos/config")
@@ -209,10 +221,17 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
     }
   };
 
-  const handleCancelOrder = async (p: Pedido) => {
-    const motivo = window.prompt(`Motivo de cancelación para pedido #${p.folio || p.id}:`);
-    if (!motivo || !motivo.trim()) return;
-    await handleStatusChange(p.id, "cancelado", { motivo_cancelacion: motivo.trim() });
+  const handleCancelOrder = (p: Pedido) => setConfirm({ kind: "cancelar", pedido: p });
+
+  const ejecutarConfirmacion = async (reason: string) => {
+    if (!confirm) return;
+    const { kind, pedido } = confirm;
+    setConfirm(null);
+    if (kind === "cancelar") {
+      await handleStatusChange(pedido.id, "cancelado", { motivo_cancelacion: reason });
+    } else {
+      await eliminarPedido(pedido);
+    }
   };
 
   const handleArchivar = async (p: Pedido, archivar: boolean) => {
@@ -229,12 +248,10 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
     }
   };
 
-  const handleEliminar = async (p: Pedido) => {
+  const handleEliminar = (p: Pedido) => setConfirm({ kind: "eliminar", pedido: p });
+
+  const eliminarPedido = async (p: Pedido) => {
     if (!token) return;
-    const ok = window.confirm(
-      `¿Eliminar definitivamente el pedido #${p.folio || p.id}? Esta acción no se puede deshacer.`
-    );
-    if (!ok) return;
     try {
       await fetchWithAuth(`/admin/pedidos/${p.id}`, token, { method: "DELETE" });
       toast.success("Pedido eliminado");
@@ -286,9 +303,9 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
 
   return (
     <div className="space-y-6">
-      <div className="bg-pop-cardGreen p-6 rounded-2xl border border-white/5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+      <div className="bg-pop-cardGreen p-4 lg:p-6 rounded-2xl border border-white/5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6">
         <div className="flex flex-col">
-          <span className="text-2xl font-black text-white font-epilogue uppercase flex items-center gap-2">
+          <span className="text-xl lg:text-2xl font-black text-white font-epilogue uppercase flex items-center gap-2">
             <span className="material-symbols-outlined text-pop-gold text-3xl">point_of_sale</span>
             Consola POS Pedidos
           </span>
@@ -297,10 +314,10 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+        <div className="grid grid-cols-2 lg:flex lg:flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
           <button
             onClick={toggleRecepcion}
-            className={`px-4 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all ${
+            className={`min-h-12 lg:min-h-0 px-3 lg:px-4 py-2.5 rounded-xl font-black uppercase text-xs lg:text-[10px] tracking-widest flex items-center justify-center gap-2 transition-all ${
               recepcionActiva
                 ? "bg-green-500/10 text-green-400 border border-green-500/30"
                 : "bg-red-500/10 text-red-400 border border-red-500/30"
@@ -320,7 +337,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
               unlockAudio();
               if (next) playChime();
             }}
-            className={`px-4 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all border ${
+            className={`min-h-12 lg:min-h-0 px-3 lg:px-4 py-2.5 rounded-xl font-black uppercase text-xs lg:text-[10px] tracking-widest flex items-center justify-center gap-2 transition-all border ${
               soundEnabled
                 ? "bg-pop-gold text-pop-black border-pop-gold shadow-lg"
                 : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
@@ -329,12 +346,12 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
             <span className="material-symbols-outlined text-base">
               {soundEnabled ? "volume_up" : "volume_off"}
             </span>
-            {soundEnabled ? "Alerta Sonora Activa" : "Activar Alerta Sonora"}
+            {soundEnabled ? "Sonido activo" : "Activar sonido"}
           </button>
 
           <button
             onClick={() => setAutoImprimir(!autoImprimir)}
-            className={`px-4 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all border ${
+            className={`hidden lg:flex px-4 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest items-center gap-2 transition-all border ${
               autoImprimir
                 ? "bg-pop-gold/10 text-pop-gold border-pop-gold/30"
                 : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
@@ -346,7 +363,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
 
           <button
             onClick={() => setShowPrintHelp(true)}
-            className="px-4 py-2.5 bg-white/5 text-gray-300 hover:text-white border border-white/10 rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all"
+            className="hidden lg:flex px-4 py-2.5 bg-white/5 text-gray-300 hover:text-white border border-white/10 rounded-xl font-black uppercase text-[10px] tracking-widest items-center gap-2 transition-all"
           >
             <span className="material-symbols-outlined text-base">help</span>
             Guía POS-5890U
@@ -354,7 +371,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
         </div>
       </div>
 
-      <div className="flex overflow-x-auto gap-2 pb-2 no-scrollbar">
+      <div className="sticky top-16 z-20 -mx-4 flex overflow-x-auto gap-2 bg-pop-black/95 px-4 py-2 backdrop-blur no-scrollbar lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 lg:pb-2 lg:backdrop-blur-none [mask-image:linear-gradient(to_right,black_92%,transparent)] lg:[mask-image:none]">
         {[
           { id: "pendiente", label: "Nuevos", count: counts.pendiente },
           { id: "en_cocina", label: "En Cocina", count: counts.en_cocina },
@@ -366,7 +383,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`px-6 py-3 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all flex items-center gap-2.5 whitespace-nowrap border ${
+            className={`min-h-12 px-5 lg:px-6 py-3 rounded-xl font-black uppercase text-xs lg:text-[10px] tracking-widest transition-all flex items-center gap-2.5 whitespace-nowrap border ${
               activeTab === tab.id
                 ? "bg-pop-gold text-pop-black border-pop-gold shadow-lg"
                 : "bg-pop-cardGreen text-gray-400 border-white/5 hover:text-white"
@@ -384,21 +401,40 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
         ))}
       </div>
 
+      {counts.pendiente > 0 && activeTab !== "pendiente" && (
+        <button
+          type="button"
+          onClick={() => setActiveTab("pendiente")}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-pop-orange px-4 text-sm font-black uppercase tracking-widest text-white animate-pulse"
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">notifications_active</span>
+          {counts.pendiente} {counts.pendiente === 1 ? "pedido nuevo" : "pedidos nuevos"} · Ver
+        </button>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="w-8 h-8 border-2 border-pop-gold border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
           {pedidos.map((p) => {
             const isTransfer = p.metodo_pago === "transferencia";
             const pagoValidado = !!p.pago_validado_at;
             const isDelivery = p.tipo_entrega === "domicilio";
+            const key = String(p.id);
+            const abierto = !!detalle[key];
+            const masAbierto = !!masAcciones[key];
+            const numItems = (p.items || []).reduce(
+              (sum: number, it: any) => sum + Number(it.cantidad || it.quantity || 1),
+              0
+            );
+            const entregaLabel = isDelivery ? "A domicilio" : p.mesa ? p.mesa.nombre : "Para recoger";
 
             return (
               <article
                 key={p.id}
-                className="bg-pop-cardGreen rounded-2xl border border-white/5 p-6 flex flex-col justify-between space-y-4 shadow-xl relative overflow-hidden"
+                className="bg-pop-cardGreen rounded-2xl border border-white/5 p-4 lg:p-6 flex flex-col justify-between space-y-3 lg:space-y-4 shadow-xl relative overflow-hidden"
               >
                 <div className="flex justify-between items-start gap-4 pb-4 border-b border-white/5">
                   <div>
@@ -436,6 +472,28 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                   </div>
                 </div>
 
+                {/* Resumen táctil (solo móvil/tableta): entrega, cantidad de ítems y notas siempre visibles */}
+                <div className="lg:hidden space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setDetalle((d) => ({ ...d, [key]: !d[key] }))}
+                    aria-expanded={abierto}
+                    className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 text-left text-sm text-gray-200"
+                  >
+                    <span className="truncate">
+                      <strong className="text-white">{p.cliente_nombre || "Invitado"}</strong> · {entregaLabel} · {numItems}{" "}
+                      {numItems === 1 ? "ítem" : "ítems"}
+                    </span>
+                    <span className="material-symbols-outlined shrink-0 text-pop-gold" aria-hidden="true">
+                      {abierto ? "expand_less" : "expand_more"}
+                    </span>
+                  </button>
+                  {p.notas && !abierto && (
+                    <p className="rounded-lg bg-pop-gold/10 px-3 py-2 text-sm font-bold text-pop-gold">Notas: {p.notas}</p>
+                  )}
+                </div>
+
+                <div className={`${abierto ? "block" : "hidden"} lg:block space-y-3 lg:space-y-4`}>
                 <div className="space-y-1 text-xs text-gray-300 bg-black/20 p-4 rounded-xl border border-white/5">
                   <p>
                     <strong className="text-white">Cliente:</strong> {p.cliente_nombre || "Invitado"} ({p.cliente_telefono || "N/A"})
@@ -468,6 +526,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                     <p className="text-red-400 mt-1 font-bold">Motivo cancelación: {p.motivo_cancelacion}</p>
                   )}
                 </div>
+                </div>
 
                 {isTransfer && (
                   <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white/5 border border-white/10 text-xs">
@@ -484,14 +543,14 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                     <div className="flex gap-2">
                       <button
                         onClick={() => verComprobante(p.id)}
-                        className="px-3 py-1.5 bg-white/10 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-white/20"
+                        className="min-h-12 lg:min-h-0 px-3 py-1.5 bg-white/10 text-white rounded-lg text-xs lg:text-[9px] font-black uppercase tracking-widest hover:bg-white/20"
                       >
                         Ver Comprobante
                       </button>
                       {!pagoValidado && (
                         <button
                           onClick={() => validarPago(p.id)}
-                          className="px-3 py-1.5 bg-pop-gold text-pop-black rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-pop-lightGold"
+                          className="min-h-12 lg:min-h-0 px-3 py-1.5 bg-pop-gold text-pop-black rounded-lg text-xs lg:text-[9px] font-black uppercase tracking-widest hover:bg-pop-lightGold"
                         >
                           Validar SPEI
                         </button>
@@ -500,9 +559,9 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                   </div>
                 )}
 
-                <div className="space-y-1">
+                <div className={`${abierto ? "block" : "hidden"} lg:block space-y-1`}>
                   <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Ítems:</p>
-                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-2 no-scrollbar">
+                  <div className="lg:max-h-40 lg:overflow-y-auto space-y-1.5 lg:pr-2 no-scrollbar">
                     {(p.items || []).map((item: any, idx: number) => (
                       <div
                         key={idx}
@@ -532,11 +591,20 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
+                <div className="pt-4 border-t border-white/5 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setMasAcciones((m) => ({ ...m, [key]: !m[key] }))}
+                    aria-expanded={masAbierto}
+                    className={`${BTN_SEC} order-2 w-full border border-white/10 bg-white/5 text-gray-300 lg:hidden`}
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">more_horiz</span>
+                    {masAbierto ? "Menos opciones" : "Más opciones"}
+                  </button>
+                  <div className={`order-3 ${masAbierto ? "flex" : "hidden"} flex-wrap gap-2 lg:order-1 lg:flex`}>
                     <button
                       onClick={() => triggerThermalPrint(p)}
-                      className="px-3.5 py-2 bg-white/5 text-pop-gold border border-pop-gold/20 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-pop-gold/10 flex items-center gap-1.5"
+                      className={`${BTN_SEC} bg-white/5 text-pop-gold border border-pop-gold/20 hover:bg-pop-gold/10`}
                     >
                       <span className="material-symbols-outlined text-sm">print</span>
                       Ticket {ticketWidthMm}mm
@@ -545,11 +613,11 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                     {esOficina && <BotonHojaSoftrestaurant pedidoId={p.id} />}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="order-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:order-2">
                     {cobroOficina && mostrarCobro && !p.cobrado_at && p.estado !== "cancelado" && (
                       <Link
                         href={`/oficina/cobro/${p.id}`}
-                        className="flex min-h-11 items-center gap-1.5 rounded-xl bg-[#F2C777] px-5 py-2 text-[11px] font-black uppercase tracking-widest text-[#0D0D0D] hover:bg-[#F2C894]"
+                        className={`${BTN_PRI} bg-[#F2C777] text-[#0D0D0D] hover:bg-[#F2C894]`}
                       >
                         <span className="material-symbols-outlined text-base" aria-hidden="true">payments</span>
                         Cobrar
@@ -562,7 +630,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                           onChange={(e) =>
                             setEstEstimado({ ...estEstimado, [String(p.id)]: Number(e.target.value) })
                           }
-                          className="bg-pop-black border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-pop-gold"
+                          className="min-h-12 bg-pop-black border border-white/10 rounded-xl px-3 py-2 text-base lg:text-xs text-white outline-none focus:border-pop-gold"
                         >
                           <option value={20}>20 min</option>
                           <option value={30}>30 min</option>
@@ -572,13 +640,13 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                         </select>
                         <button
                           onClick={() => handleAceptarPedido(p)}
-                          className="px-4 py-2 bg-pop-gold text-pop-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-pop-lightGold shadow-lg"
+                          className={`${BTN_PRI} bg-pop-gold text-pop-black hover:bg-pop-lightGold shadow-lg`}
                         >
                           Aceptar Pedido
                         </button>
                         <button
                           onClick={() => handleCancelOrder(p)}
-                          className="px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500/20"
+                          className={`${BTN_DANGER} hover:bg-red-500/20`}
                         >
                           Rechazar
                         </button>
@@ -589,13 +657,13 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                       <>
                         <button
                           onClick={() => handleStatusChange(p.id, "en_preparacion")}
-                          className="px-4 py-2 bg-pop-orange text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90"
+                          className={`${BTN_PRI} bg-pop-orange text-white hover:opacity-90`}
                         >
                           En Cocina
                         </button>
                         <button
                           onClick={() => handleCancelOrder(p)}
-                          className="px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest"
+                          className={BTN_DANGER}
                         >
                           Cancelar
                         </button>
@@ -605,7 +673,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                     {p.estado === "en_preparacion" && (
                       <button
                         onClick={() => handleStatusChange(p.id, "listo")}
-                        className="px-4 py-2 bg-purple-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-purple-500"
+                        className={`${BTN_PRI} bg-purple-600 text-white hover:bg-purple-500`}
                       >
                         Marcar Listo
                       </button>
@@ -616,7 +684,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                         onClick={() => handleStatusChange(p.id, "en_camino")}
                         disabled={isTransfer && !pagoValidado}
                         title={isTransfer && !pagoValidado ? "Requiere validar pago SPEI primero" : ""}
-                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg ${
+                        className={`${BTN_PRI} shadow-lg ${
                           isTransfer && !pagoValidado
                             ? "bg-gray-700 text-gray-400 cursor-not-allowed"
                             : "bg-blue-500 text-white hover:bg-blue-600"
@@ -631,7 +699,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                         onClick={() => handleStatusChange(p.id, "entregado")}
                         disabled={isTransfer && !pagoValidado}
                         title={isTransfer && !pagoValidado ? "Requiere validar pago SPEI primero" : ""}
-                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg ${
+                        className={`${BTN_PRI} shadow-lg ${
                           isTransfer && !pagoValidado
                             ? "bg-gray-700 text-gray-400 cursor-not-allowed"
                             : "bg-green-600 text-white hover:bg-green-500"
@@ -645,7 +713,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                       <>
                         <button
                           onClick={() => handleArchivar(p, !p.archivado_at)}
-                          className="px-3 py-2 bg-white/5 text-gray-300 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:text-white flex items-center gap-1.5"
+                          className={`${BTN_SEC} bg-white/5 text-gray-300 border border-white/10 hover:text-white`}
                         >
                           <span className="material-symbols-outlined text-sm">
                             {p.archivado_at ? "unarchive" : "archive"}
@@ -654,7 +722,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                         </button>
                         <button
                           onClick={() => handleEliminar(p)}
-                          className="px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500/20 flex items-center gap-1.5"
+                          className={`${BTN_DANGER} hover:bg-red-500/20`}
                         >
                           <span className="material-symbols-outlined text-sm">delete</span>
                           Eliminar
@@ -677,6 +745,22 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
       <ThermalTicket order={activeThermalOrder} mode="completo" widthMm={ticketWidthMm} />
       {hojas}
       <KioskPrintHelpModal isOpen={showPrintHelp} onClose={() => setShowPrintHelp(false)} />
+      <ConfirmSheet
+        open={!!confirm}
+        danger
+        title={confirm?.kind === "eliminar" ? "Eliminar pedido" : "Cancelar pedido"}
+        description={
+          confirm
+            ? confirm.kind === "eliminar"
+              ? `¿Eliminar definitivamente el pedido #${confirm.pedido.folio || confirm.pedido.id}? Esta acción no se puede deshacer.`
+              : `Pedido #${confirm.pedido.folio || confirm.pedido.id}`
+            : undefined
+        }
+        reasonLabel={confirm?.kind === "cancelar" ? "Motivo de cancelación" : undefined}
+        confirmLabel={confirm?.kind === "eliminar" ? "Eliminar" : "Cancelar pedido"}
+        onConfirm={ejecutarConfirmacion}
+        onClose={() => setConfirm(null)}
+      />
     </div>
   );
 }
