@@ -132,7 +132,18 @@ class KdsTest extends TestCase
 
     public static function rolesSinKds(): array
     {
-        return [['oficina'], ['mesero'], ['cliente']];
+        return [['oficina'], ['cliente']];
+    }
+
+    public function test_mesero_puede_operar_kds_cocina_pero_no_barra(): void
+    {
+        $p = $this->pedidoMesa();
+        $mesero = $this->user('mesero');
+
+        $this->actingAs($mesero, 'sanctum')->getJson('/api/kds/cocina')->assertOk();
+        $this->actingAs($mesero, 'sanctum')->getJson('/api/kds/barra')->assertForbidden();
+        $this->mover($mesero, $this->item($p, 'cocina'), 'preparando')->assertOk();
+        $this->assertSame('en_preparacion', $p->fresh()->estado);
     }
 
     public function test_sin_sesion_es_401(): void
@@ -150,16 +161,17 @@ class KdsTest extends TestCase
         $this->mover($cocina, $this->item($p, 'cocina'), 'preparando')->assertOk();
         $this->assertSame('en_preparacion', $p->fresh()->estado);
 
-        $this->mover($cocina, $this->item($p, 'cocina'), 'listo')->assertOk()->assertJsonPath('pedido_estado', 'en_preparacion');
-        $this->assertSame('en_preparacion', $p->fresh()->estado, 'falta la barra');
-
-        $this->mover($barra, $this->item($p, 'barra'), 'preparando')->assertOk();
-        $this->mover($barra, $this->item($p, 'barra'), 'listo')->assertOk()->assertJsonPath('pedido_estado', 'listo');
+        // Barra trabaja con comanda impresa: al terminar cocina, el pedido pasa a listo aunque barra siga pendiente.
+        $this->mover($cocina, $this->item($p, 'cocina'), 'listo')->assertOk()->assertJsonPath('pedido_estado', 'listo');
         $this->assertSame('listo', $p->fresh()->estado);
         $this->assertNotNull($p->fresh()->listo_at);
 
-        // Deshacer el último regresa el pedido a preparación.
-        $this->mover($barra, $this->item($p, 'barra'), 'preparando')->assertOk();
+        // Un clic en barra sobre un pedido ya listo no lo regresa a preparación.
+        $this->mover($barra, $this->item($p, 'barra'), 'preparando')->assertOk()->assertJsonPath('pedido_estado', 'listo');
+        $this->assertSame('listo', $p->fresh()->estado);
+
+        // Deshacer el último de cocina regresa el pedido a preparación.
+        $this->mover($cocina, $this->item($p, 'cocina'), 'preparando')->assertOk();
         $this->assertSame('en_preparacion', $p->fresh()->estado);
     }
 

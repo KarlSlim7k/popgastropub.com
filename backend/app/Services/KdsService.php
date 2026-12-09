@@ -182,7 +182,11 @@ class KdsService
     {
         $items = PedidoItem::where('pedido_id', $pedido->id)->get();
         $hayEnCurso = $items->contains(fn ($i) => $i->estado !== 'pendiente');
-        $todosListos = $items->isNotEmpty() && $items->every(fn ($i) => $i->estado === 'listo');
+        $itemsCocina = $items->where('estacion', 'cocina');
+        // Barra opera con comanda impresa (KDS solo apoyo visual); si hay ítems de cocina,
+        // cocina marca el paso a 'listo'. Si el pedido es solo de bebidas, evalúa todos.
+        $itemsRequeridos = $itemsCocina->isNotEmpty() ? $itemsCocina : $items;
+        $todosListos = $itemsRequeridos->isNotEmpty() && $itemsRequeridos->every(fn ($i) => $i->estado === 'listo');
         $cambio = false;
 
         if ($todosListos) {

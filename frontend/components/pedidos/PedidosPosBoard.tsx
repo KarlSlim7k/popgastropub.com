@@ -34,6 +34,8 @@ interface Pedido extends ThermalOrder {
   cobrado_at?: string | null;
   saldo?: number;
   comandas?: ComandaEstado[];
+  ubicacion_maps_url?: string | null;
+  tiene_comprobante?: boolean;
 }
 
 interface Counts {
@@ -163,7 +165,19 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
       }
     }, 5000);
 
-    return () => clearInterval(interval);
+    const onVisibleOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        fetchPedidos();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibleOrFocus);
+    window.addEventListener("focus", onVisibleOrFocus);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibleOrFocus);
+      window.removeEventListener("focus", onVisibleOrFocus);
+    };
   }, [fetchPedidos]);
 
   // El servidor entrega cada comanda una sola vez (bandera comandas_auto).
@@ -511,13 +525,39 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                     <>
                       <p>
                         <strong className="text-white">Dirección:</strong>{" "}
-                        {p.direccion_envio || `${p.direccion_calle || ""}, ${p.direccion_colonia || ""}`}
+                        {p.direccion_envio || (p.ubicacion_maps_url ? "Ubicación exacta (GPS)" : "Sin dirección")}
                       </p>
                       {(p.referencias_domicilio || p.direccion_referencias) && (
                         <p>
                           <strong className="text-white">Referencias:</strong>{" "}
                           {p.referencias_domicilio || p.direccion_referencias}
                         </p>
+                      )}
+                      {p.ubicacion_maps_url && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                          <a
+                            href={p.ubicacion_maps_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#F2C777]/15 border border-[#F2C777]/30 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#F2C777] hover:bg-[#F2C777] hover:text-[#0D0D0D] transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-xs">location_on</span>
+                            Abrir en Maps
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (p.ubicacion_maps_url) {
+                                navigator.clipboard?.writeText(p.ubicacion_maps_url);
+                                toast.success("Enlace de ubicación copiado para el repartidor");
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white hover:bg-white/20 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-xs">content_copy</span>
+                            Copiar ubicación
+                          </button>
+                        </div>
                       )}
                     </>
                   )}
@@ -541,12 +581,14 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                       </span>
                     </div>
                     <div className="flex gap-2">
-                      <button
-                        onClick={() => verComprobante(p.id)}
-                        className="min-h-12 lg:min-h-0 px-3 py-1.5 bg-white/10 text-white rounded-lg text-xs lg:text-[9px] font-black uppercase tracking-widest hover:bg-white/20"
-                      >
-                        Ver Comprobante
-                      </button>
+                      {p.tiene_comprobante && (
+                        <button
+                          onClick={() => verComprobante(p.id)}
+                          className="min-h-12 lg:min-h-0 px-3 py-1.5 bg-white/10 text-white rounded-lg text-xs lg:text-[9px] font-black uppercase tracking-widest hover:bg-white/20"
+                        >
+                          Ver Comprobante
+                        </button>
+                      )}
                       {!pagoValidado && (
                         <button
                           onClick={() => validarPago(p.id)}
@@ -562,18 +604,52 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                 <div className={`${abierto ? "block" : "hidden"} lg:block space-y-1`}>
                   <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Ítems:</p>
                   <div className="lg:max-h-40 lg:overflow-y-auto space-y-1.5 lg:pr-2 no-scrollbar">
-                    {(p.items || []).map((item: any, idx: number) => (
+                    {(p.items || []).map((item: any, idx: number) => {
+                      const itemEstado = item.estado as "pendiente" | "preparando" | "listo" | undefined;
+                      const itemEstacion = item.estacion as "cocina" | "barra" | "barra2" | undefined;
+                      const badgeEstado =
+                        itemEstado === "listo"
+                          ? "bg-green-500/15 text-green-400 border-green-500/30"
+                          : itemEstado === "preparando"
+                            ? "bg-pop-orange/20 text-pop-orange border-pop-orange/40"
+                            : "bg-white/5 text-gray-400 border-white/10";
+                      const labelEstado =
+                        itemEstado === "listo"
+                          ? "Listo"
+                          : itemEstado === "preparando"
+                            ? "Preparando"
+                            : "Pendiente";
+                      const labelEstacion =
+                        itemEstacion === "barra"
+                          ? "Barra 1"
+                          : itemEstacion === "barra2"
+                            ? "Barra 2"
+                            : itemEstacion === "cocina"
+                              ? "Cocina"
+                              : null;
+
+                      return (
                       <div
                         key={idx}
-                        className="flex justify-between items-start text-xs bg-pop-black/40 p-2.5 rounded-lg border border-white/5"
+                        className="flex justify-between items-start gap-2 text-xs bg-pop-black/40 p-2.5 rounded-lg border border-white/5"
                       >
-                        <div>
-                          <span className="text-white font-bold">
-                            <span className="text-pop-gold font-black mr-1">
-                              [{item.cantidad || item.quantity || 1}]
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-white font-bold">
+                              <span className="text-pop-gold font-black mr-1">
+                                [{item.cantidad || item.quantity || 1}]
+                              </span>
+                              {item.nombre_snapshot || item.nombre || item.name}
                             </span>
-                            {item.nombre_snapshot || item.nombre || item.name}
-                          </span>
+                            {itemEstado && (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider ${badgeEstado}`}
+                              >
+                                {labelEstacion ? `${labelEstacion} · ` : ""}
+                                {labelEstado}
+                              </span>
+                            )}
+                          </div>
                           {item.opciones_resumen && (
                             <p className="text-[10px] text-gray-400">{item.opciones_resumen}</p>
                           )}
@@ -583,11 +659,12 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                             </p>
                           )}
                         </div>
-                        <span className="font-mono text-gray-400">
+                        <span className="font-mono text-gray-400 shrink-0">
                           ${Number(item.subtotal || (item.precio_unitario || 0) * (item.cantidad || 1)).toFixed(2)}
                         </span>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 

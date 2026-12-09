@@ -46,7 +46,7 @@ class RolesPermisosTest extends TestCase
         'pedidos.cancelar_cobrado' => ['admin'],
         'pedidos.archivar' => ['admin'],
         'pedidos.eliminar' => ['admin'],
-        'kds.cocina' => ['cocina', 'admin'],
+        'kds.cocina' => ['mesero', 'cocina', 'admin'],
         'kds.barra' => ['barra', 'admin'],
         'kds.barra2' => ['barra', 'admin'],
         'menu.toggle_86' => ['mesero', 'cocina', 'barra', 'admin'],
@@ -129,7 +129,7 @@ class RolesPermisosTest extends TestCase
         $this->getJson('/api/_test/permiso')->assertUnauthorized();
 
         foreach (self::ROLES as $role) {
-            $esperado = in_array($role, ['oficina', 'cocina', 'admin'], true) ? 200 : 403;
+            $esperado = in_array($role, ['mesero', 'oficina', 'cocina', 'admin'], true) ? 200 : 403;
             $this->actingAs($this->user($role), 'sanctum')
                 ->getJson('/api/_test/permiso')
                 ->assertStatus($esperado);

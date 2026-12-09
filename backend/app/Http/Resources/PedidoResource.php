@@ -63,6 +63,8 @@ class PedidoResource extends JsonResource
                     'notas' => $item->notas_item,
                     'mesero_id' => $verMesero ? $item->mesero_id : null,
                     'estacion' => $item->estacion,
+                    'estado' => $item->estado ?? 'pendiente',
+                    'listo_at' => $item->listo_at?->toIso8601String(),
                     'ronda' => (int) $item->ronda,
                 ];
             })->values();
@@ -87,6 +89,11 @@ class PedidoResource extends JsonResource
             'direccion_calle' => $this->direccion_calle,
             'direccion_colonia' => $this->direccion_colonia,
             'direccion_referencias' => $this->direccion_referencias,
+            'ubicacion_lat' => $this->ubicacion_lat !== null ? (float) $this->ubicacion_lat : null,
+            'ubicacion_lng' => $this->ubicacion_lng !== null ? (float) $this->ubicacion_lng : null,
+            'ubicacion_maps_url' => ($this->ubicacion_lat !== null && $this->ubicacion_lng !== null)
+                ? "https://www.google.com/maps?q={$this->ubicacion_lat},{$this->ubicacion_lng}"
+                : null,
             'direccion_envio' => implode(', ', $addressParts),
             'referencias_domicilio' => $this->direccion_referencias,
             'subtotal' => (float) $this->subtotal,

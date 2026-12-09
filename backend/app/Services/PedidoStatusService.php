@@ -69,6 +69,12 @@ class PedidoStatusService
 
             $pedido->update($updateData);
 
+            if (in_array($nuevoEstado, ['listo', 'entregado'], true)) {
+                $pedido->itemsRelation()
+                    ->whereIn('estado', ['pendiente', 'preparando'])
+                    ->update(['estado' => 'listo', 'listo_at' => $now]);
+            }
+
             PedidoStatusLog::create([
                 'pedido_id' => $pedido->id,
                 'changed_by' => $user->id,

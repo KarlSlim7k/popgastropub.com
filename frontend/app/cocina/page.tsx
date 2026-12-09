@@ -5,7 +5,7 @@ import { RequireRole } from "@/lib/auth-provider";
 
 export default function CocinaPage() {
   return (
-    <RequireRole roles={["cocina", "admin"]}>
+    <RequireRole roles={["cocina", "mesero", "admin"]}>
       <KdsBoard estacion="cocina" />
     </RequireRole>
   );

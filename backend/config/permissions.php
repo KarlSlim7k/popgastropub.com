@@ -22,6 +22,7 @@ return [
             'pedidos.capturar',
             'pedidos.agregar_items', // solo pedidos que capturó o tiene asignados
             'pedidos.validar_spei',
+            'kds.cocina',
             'menu.toggle_86',
             'ranking.ver',
             'ranking.dar_puntos',
