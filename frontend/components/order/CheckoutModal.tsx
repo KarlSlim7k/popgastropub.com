@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
@@ -25,16 +24,16 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
   const [email, setEmail] = useState("");
 
   const [zonaId, setZonaId] = useState<string>("");
+  const [modoDireccion, setModoDireccion] = useState<"manual" | "ubicacion">("manual");
   const [calle, setCalle] = useState("");
   const [colonia, setColonia] = useState("");
   const [referencias, setReferencias] = useState("");
+  const [ubicacionCoords, setUbicacionCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
 
   const [metodoPago, setMetodoPago] = useState<"efectivo" | "transferencia" | "terminal">("efectivo");
   const [pagoCon, setPagoCon] = useState("");
-  const [transferenciaRef, setTransferenciaRef] = useState("");
-  const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
-  const [comprobantePreview, setComprobantePreview] = useState<string | null>(null);
-  const [copiedClabe, setCopiedClabe] = useState(false);
   const [notas, setNotas] = useState("");
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -95,31 +94,32 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
       ? subtotal >= Number(selectedZone.minimo_pedido || 0)
       : true;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setErrorMsg("El comprobante no debe superar los 5MB.");
-        return;
-      }
-      setErrorMsg(null);
-      setComprobanteFile(file);
-      if (file.type.startsWith("image/")) {
-        setComprobantePreview(URL.createObjectURL(file));
-      } else {
-        setComprobantePreview(null);
-      }
+  const handleObtenerUbicacion = () => {
+    setGpsError(null);
+    setErrorMsg(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsError("Tu navegador no permite compartir ubicación. Usa la opción manual.");
+      return;
     }
-  };
-
-  const handleCopyClabe = async () => {
-    const clabe = config?.transferencia?.banco_clabe;
-    if (!clabe) return;
-    try {
-      await navigator.clipboard.writeText(clabe);
-      setCopiedClabe(true);
-      setTimeout(() => setCopiedClabe(false), 2000);
-    } catch {}
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUbicacionCoords({
+          lat: Number(pos.coords.latitude.toFixed(7)),
+          lng: Number(pos.coords.longitude.toFixed(7)),
+        });
+        setLocatingGps(false);
+      },
+      (err) => {
+        setLocatingGps(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError("Permiso de ubicación denegado. Habilítalo en tu navegador o ingresa tu dirección manualmente.");
+        } else {
+          setGpsError("No pudimos obtener tu ubicación exacta. Intenta de nuevo o ingresa tu dirección manualmente.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,7 +136,12 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
         setErrorMsg("Selecciona una zona de envío.");
         return;
       }
-      if (!calle.trim() || !colonia.trim() || !referencias.trim()) {
+      if (modoDireccion === "ubicacion") {
+        if (!ubicacionCoords) {
+          setErrorMsg("Comparte tu ubicación exacta o cambia a dirección manual.");
+          return;
+        }
+      } else if (!calle.trim() || !colonia.trim() || !referencias.trim()) {
         setErrorMsg("Ingresa calle, colonia y referencias de fachada para la entrega.");
         return;
       }
@@ -152,11 +157,6 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
 
     if (metodoPago === "efectivo" && pagoCon.trim() !== "" && Number(pagoCon) < total) {
       setErrorMsg("El monto con el que pagas no puede ser menor al total del pedido.");
-      return;
-    }
-
-    if (metodoPago === "transferencia" && !comprobanteFile) {
-      setErrorMsg("Adjunta el comprobante de transferencia SPEI obligatorio.");
       return;
     }
 
@@ -176,18 +176,20 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
 
       if (tipoEntrega === "domicilio") {
         formData.append("zona_id", String(zonaId));
-        formData.append("direccion_calle", calle.trim());
-        formData.append("direccion_colonia", colonia.trim());
-        formData.append("direccion_referencias", referencias.trim());
+        if (modoDireccion === "ubicacion" && ubicacionCoords) {
+          formData.append("ubicacion_lat", String(ubicacionCoords.lat));
+          formData.append("ubicacion_lng", String(ubicacionCoords.lng));
+          if (referencias.trim()) formData.append("direccion_referencias", referencias.trim());
+        } else {
+          formData.append("direccion_calle", calle.trim());
+          formData.append("direccion_colonia", colonia.trim());
+          formData.append("direccion_referencias", referencias.trim());
+        }
       }
 
       formData.append("metodo_pago", metodoPago);
       if (metodoPago === "efectivo" && pagoCon.trim() !== "") {
         formData.append("pago_con", pagoCon);
-      }
-      if (metodoPago === "transferencia") {
-        if (transferenciaRef.trim()) formData.append("transferencia_referencia", transferenciaRef.trim());
-        if (comprobanteFile) formData.append("comprobante", comprobanteFile);
       }
       if (notas.trim()) formData.append("notas", notas.trim());
 
@@ -396,49 +398,157 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-white/60">Calle y número *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Av. Justo Sierra #11"
-                    value={calle}
-                    onChange={(e) => setCalle(e.target.value)}
-                    className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-white/60">Colonia *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Col. Amado Nervo"
-                    value={colonia}
-                    onChange={(e) => setColonia(e.target.value)}
-                    className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <label className="text-[10px] font-bold uppercase text-white/60">
-                  Referencias de fachada / entre calles *
+                  ¿Cómo deseas indicar tu dirección?
                 </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Casa color blanca, portón negro frente al parque..."
-                  value={referencias}
-                  onChange={(e) => setReferencias(e.target.value)}
-                  className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
-                />
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModoDireccion("manual");
+                      setGpsError(null);
+                    }}
+                    className={`p-3 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
+                      modoDireccion === "manual"
+                        ? "bg-[#D96725]/20 border-[#D96725] text-white"
+                        : "bg-[#1C1C1C] border-white/10 text-white/60 hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-lg text-[#F2C777]">edit_location_alt</span>
+                    <div>
+                      <p className="text-xs font-black uppercase">Manual</p>
+                      <p className="text-[10px] text-white/50">Calle y colonia</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModoDireccion("ubicacion");
+                      if (!ubicacionCoords && !locatingGps) {
+                        handleObtenerUbicacion();
+                      }
+                    }}
+                    className={`p-3 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
+                      modoDireccion === "ubicacion"
+                        ? "bg-[#D96725]/20 border-[#D96725] text-white"
+                        : "bg-[#1C1C1C] border-white/10 text-white/60 hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-lg text-[#F2C777]">my_location</span>
+                    <div>
+                      <p className="text-xs font-black uppercase">Ubicación exacta</p>
+                      <p className="text-[10px] text-white/50">Enviar GPS a oficina</p>
+                    </div>
+                  </button>
+                </div>
               </div>
+
+              {modoDireccion === "manual" ? (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-white/60">Calle y número *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Av. Justo Sierra #11"
+                        value={calle}
+                        onChange={(e) => setCalle(e.target.value)}
+                        className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-white/60">Colonia *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Col. Amado Nervo"
+                        value={colonia}
+                        onChange={(e) => setColonia(e.target.value)}
+                        className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold uppercase text-white/60">
+                      Referencias de fachada / entre calles *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Casa color blanca, portón negro frente al parque..."
+                      value={referencias}
+                      onChange={(e) => setReferencias(e.target.value)}
+                      className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="bg-[#141414] border border-white/10 p-4 rounded-xl space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-white/80">
+                      Comparte tu ubicación exacta para recibirla en oficina y enviarla al repartidor.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleObtenerUbicacion}
+                      disabled={locatingGps}
+                      className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-[#F2C777] text-[#0D0D0D] px-3 py-2 rounded-lg hover:bg-[#F2C894] disabled:opacity-50 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-sm">my_location</span>
+                      {locatingGps
+                        ? "Obteniendo ubicación..."
+                        : ubicacionCoords
+                          ? "Actualizar ubicación"
+                          : "Obtener mi ubicación"}
+                    </button>
+                  </div>
+
+                  {gpsError && (
+                    <p className="text-xs text-red-400 font-bold">{gpsError}</p>
+                  )}
+
+                  {ubicacionCoords && (
+                    <div className="bg-green-500/10 border border-green-500/30 p-3 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs text-green-400 font-bold">
+                        <span className="material-symbols-outlined text-base">check_circle</span>
+                        <span>
+                          Ubicación capturada ({ubicacionCoords.lat}, {ubicacionCoords.lng})
+                        </span>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps?q=${ubicacionCoords.lat},${ubicacionCoords.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-black uppercase tracking-wider text-[#F2C777] underline"
+                      >
+                        Ver en Google Maps
+                      </a>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold uppercase text-white/60">
+                      Referencias adicionales (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Casa color blanca, portón negro, tocar timbre..."
+                      value={referencias}
+                      onChange={(e) => setReferencias(e.target.value)}
+                      className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           <div className="space-y-4 bg-white/5 p-4 rounded-2xl border border-white/5">
             <h3 className="text-xs font-black uppercase tracking-wider text-[#F2C777]">
-              {tipoEntrega === "domicilio" ? "3." : "2."} Método de Pago (Contra Entrega / SPEI)
+              {tipoEntrega === "domicilio" ? "3." : "2."} Método de Pago
             </h3>
             <div className="grid grid-cols-3 gap-3">
               <button
@@ -503,64 +613,12 @@ export default function CheckoutModal({ isOpen, onClose, config }: Props) {
               </div>
             )}
 
-            {metodoPago === "transferencia" && config?.transferencia && (
-              <div className="bg-[#141414] border border-white/10 p-4 rounded-xl space-y-3 pt-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-black text-[#F2C777] uppercase">Datos Bancarios SPEI:</p>
-                  {config.transferencia.banco_clabe && (
-                    <button
-                      type="button"
-                      onClick={handleCopyClabe}
-                      className="text-[10px] font-black uppercase tracking-wider bg-[#F2C777]/15 text-[#F2C777] px-3 py-1 rounded-lg hover:bg-[#F2C777] hover:text-[#0D0D0D] transition-colors"
-                    >
-                      {copiedClabe ? "CLABE Copiada" : "Copiar CLABE"}
-                    </button>
-                  )}
-                </div>
-                <div className="text-xs space-y-1 text-white/80">
-                  <p><b>Banco:</b> {config.transferencia.banco_nombre}</p>
-                  <p><b>Beneficiario:</b> {config.transferencia.banco_beneficiario}</p>
-                  <p className="font-mono text-[#F2C777]"><b>CLABE:</b> {config.transferencia.banco_clabe}</p>
-                  {config.transferencia.banco_cuenta && (
-                    <p className="font-mono"><b>Cuenta:</b> {config.transferencia.banco_cuenta}</p>
-                  )}
-                </div>
-                <p className="text-[10px] text-white/50">{config.transferencia.instrucciones}</p>
-
-                <div className="space-y-2 pt-2">
-                  <label className="text-[10px] font-bold uppercase text-white/60">
-                    Referencia / Clave de rastreo (opcional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Folio o últimos 4 dígitos"
-                    value={transferenciaRef}
-                    onChange={(e) => setTransferenciaRef(e.target.value)}
-                    className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F2C777]"
-                  />
-                </div>
-
-                <div className="space-y-2 pt-2">
-                  <label className="text-[10px] font-bold uppercase text-white/60">
-                    Comprobante de Pago (JPG, PNG, WEBP o PDF — Obligatorio) *
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={handleFileChange}
-                    className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-xs text-white file:mr-4 file:py-1 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#D96725] file:text-white hover:file:bg-[#F2C777] hover:file:text-[#0D0D0D]"
-                  />
-                  {comprobanteFile && !comprobantePreview && (
-                    <p className="text-[11px] text-[#F2C777] font-bold">
-                      Archivo adjunto: {comprobanteFile.name}
-                    </p>
-                  )}
-                  {comprobantePreview && (
-                    <div className="relative w-32 h-32 rounded-xl overflow-hidden mt-2 border border-white/10">
-                      <Image src={comprobantePreview} alt="Comprobante SPEI" fill className="object-cover" sizes="128px" />
-                    </div>
-                  )}
-                </div>
+            {metodoPago === "transferencia" && (
+              <div className="bg-[#141414] border border-white/10 p-4 rounded-xl flex items-start gap-3">
+                <span className="material-symbols-outlined text-xl text-[#F2C777] shrink-0">support_agent</span>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Para poder pagar mediante transferencia, nuestro personal se comunicará contigo para recolectar la información y poder realizar el pago mediante transferencia.
+                </p>
               </div>
             )}
 

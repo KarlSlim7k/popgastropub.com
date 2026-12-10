@@ -31,7 +31,9 @@ class PedidoNotificationService
                 'pago_pendiente',
                 EventoService::rolesCon('pedidos.validar_spei'),
                 'Pago por validar #' . ($pedido->folio ?? $pedido->id),
-                'Transferencia con comprobante por revisar.',
+                $pedido->comprobante_path
+                    ? 'Transferencia con comprobante por revisar.'
+                    : 'Pago por transferencia: contactar al cliente para completar.',
                 '/staff/pedidos',
                 ['pedido_id' => $pedido->id]
             );

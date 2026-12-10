@@ -38,6 +38,12 @@ class Pedido extends Model
         'direccion_calle',
         'direccion_colonia',
         'direccion_referencias',
+        'ubicacion_lat',
+        'ubicacion_lng',
+        'repartidor_id',
+        'repartidor_lat',
+        'repartidor_lng',
+        'repartidor_ubicacion_at',
         'subtotal',
         'costo_envio',
         'descuento',
@@ -78,6 +84,11 @@ class Pedido extends Model
     protected $casts = [
         'items' => 'array',
         'subtotal' => 'decimal:2',
+        'ubicacion_lat' => 'float',
+        'ubicacion_lng' => 'float',
+        'repartidor_lat' => 'float',
+        'repartidor_lng' => 'float',
+        'repartidor_ubicacion_at' => 'datetime',
         'costo_envio' => 'decimal:2',
         'descuento' => 'decimal:2',
         'total' => 'decimal:2',
@@ -133,6 +144,11 @@ class Pedido extends Model
     public function mesero()
     {
         return $this->belongsTo(Mesero::class)->withTrashed();
+    }
+
+    public function repartidor()
+    {
+        return $this->belongsTo(User::class, 'repartidor_id');
     }
 
     public function user()

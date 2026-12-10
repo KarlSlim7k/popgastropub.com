@@ -16,6 +16,7 @@ use App\Services\RestaurantScheduleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -117,19 +118,26 @@ class PedidoController extends Controller
             ], 422);
         }
 
+        $tieneUbicacionExacta = $request->filled('ubicacion_lat') && $request->filled('ubicacion_lng');
+        $requiereDireccionManual = Rule::requiredIf(
+            fn () => $request->input('tipo_entrega') === 'domicilio' && ! $tieneUbicacionExacta
+        );
+
         $validated = $request->validate([
             'tipo_entrega' => 'required|in:domicilio,recoger',
             'cliente_nombre' => 'required|string|max:120',
             'cliente_telefono' => 'required|string|max:30',
             'cliente_email' => 'nullable|email|max:150',
             'zona_id' => 'required_if:tipo_entrega,domicilio|nullable|string|max:60',
-            'direccion_calle' => 'required_if:tipo_entrega,domicilio|nullable|string|max:255',
-            'direccion_colonia' => 'required_if:tipo_entrega,domicilio|nullable|string|max:150',
-            'direccion_referencias' => 'required_if:tipo_entrega,domicilio|nullable|string|max:500',
+            'direccion_calle' => [$requiereDireccionManual, 'nullable', 'string', 'max:255'],
+            'direccion_colonia' => [$requiereDireccionManual, 'nullable', 'string', 'max:150'],
+            'direccion_referencias' => [$requiereDireccionManual, 'nullable', 'string', 'max:500'],
+            'ubicacion_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:ubicacion_lng'],
+            'ubicacion_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:ubicacion_lat'],
             'metodo_pago' => 'required|in:efectivo,transferencia,terminal',
             'pago_con' => 'nullable|numeric|min:0',
             'transferencia_referencia' => 'nullable|string|max:100',
-            'comprobante' => 'required_if:metodo_pago,transferencia|nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'comprobante' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
             'notas' => 'nullable|string|max:1000',
             'items' => 'required',
         ]);
@@ -182,7 +190,7 @@ class PedidoController extends Controller
 
     public function seguimiento(Request $request, string $folio)
     {
-        $pedido = Pedido::where('folio', $folio)->with(['itemsRelation', 'statusLogs'])->firstOrFail();
+        $pedido = Pedido::where('folio', $folio)->with(['itemsRelation', 'statusLogs', 'repartidor'])->firstOrFail();
 
         $token = (string) $request->query('token', '');
         $user = $request->user('sanctum') ?? $request->user();

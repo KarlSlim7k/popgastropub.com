@@ -168,6 +168,46 @@ class PedidosFlowTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_domicilio_exact_geolocation_without_manual_address(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 16:00:00', 'America/Mexico_City'));
+
+        $producto = Producto::create([
+            'nombre' => 'Roll Ubicación',
+            'categoria' => 'Sushi clásico',
+            'precio' => 110.00,
+            'disponible' => true,
+            'orden_en_linea' => true,
+        ]);
+
+        // Falla 422 si no hay ni dirección manual ni coordenadas
+        $this->postJson('/api/pedidos', [
+            'tipo_entrega' => 'domicilio',
+            'cliente_nombre' => 'Cliente GPS',
+            'cliente_telefono' => '2821234567',
+            'zona_id' => 'zona-perote-centro',
+            'metodo_pago' => 'efectivo',
+            'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ])->assertStatus(422);
+
+        // Pasa 201 con ubicación exacta sin campos manuales
+        $response = $this->postJson('/api/pedidos', [
+            'tipo_entrega' => 'domicilio',
+            'cliente_nombre' => 'Cliente GPS',
+            'cliente_telefono' => '2821234567',
+            'zona_id' => 'zona-perote-centro',
+            'ubicacion_lat' => 19.562412,
+            'ubicacion_lng' => -97.241234,
+            'metodo_pago' => 'efectivo',
+            'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('pedido.ubicacion_maps_url', 'https://www.google.com/maps?q=19.562412,-97.241234');
+
+        Carbon::setTestNow();
+    }
+
     public function test_option_groups_validation_and_pricing(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-07 16:00:00', 'America/Mexico_City'));
@@ -241,14 +281,17 @@ class PedidosFlowTest extends TestCase
             'orden_en_linea' => true,
         ]);
 
-        // Falla 422 si transferencia sin comprobante
-        $this->postJson('/api/pedidos', [
+        // Transferencia sin comprobante es válida (personal contacta al cliente)
+        $sinComprobante = $this->postJson('/api/pedidos', [
             'tipo_entrega' => 'recoger',
-            'cliente_nombre' => 'Test SPEI',
+            'cliente_nombre' => 'Test SPEI Directo',
             'cliente_telefono' => '2821234567',
             'metodo_pago' => 'transferencia',
             'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
-        ])->assertStatus(422);
+        ]);
+        $sinComprobante->assertCreated();
+        $this->assertSame('por_validar', $sinComprobante->json('pedido.estado_pago'));
+        $this->assertFalse($sinComprobante->json('pedido.tiene_comprobante'));
 
         // Éxito con comprobante guardado en disco privado 'local'
         $response = $this->post('/api/pedidos', [

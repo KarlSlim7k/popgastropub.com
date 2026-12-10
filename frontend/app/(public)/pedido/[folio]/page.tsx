@@ -1,11 +1,21 @@
 "use client";
 
 import React, { Suspense, useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { fetchAPI } from "@/lib/api";
 import { getActiveOrders } from "@/components/order/cart-storage";
 import { ClaimPointsCard } from "@/components/order/ClaimPoints";
+
+const LiveDeliveryMap = dynamic(() => import("@/components/order/LiveDeliveryMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-64 rounded-2xl bg-white/5 animate-pulse flex items-center justify-center text-xs text-white/50">
+      Cargando mapa en vivo...
+    </div>
+  ),
+});
 
 const PICKUP_STEPS = [
   { key: "pendiente", label: "Recibido", icon: "receipt_long" },
@@ -62,12 +72,13 @@ function PedidoTrackingContent() {
     };
 
     fetchPedido();
-    const interval = setInterval(fetchPedido, 10000);
+    const intervalMs = pedido?.estado === "en_camino" ? 5000 : 10000;
+    const interval = setInterval(fetchPedido, intervalMs);
     return () => {
       stopped = true;
       clearInterval(interval);
     };
-  }, [folio, tokenFromUrl]);
+  }, [folio, tokenFromUrl, pedido?.estado]);
 
   if (loading) {
     return (
@@ -162,14 +173,55 @@ function PedidoTrackingContent() {
             </span>
             <div>
               <p className="text-xs font-black uppercase text-white">
-                {pedido.pago_validado_at ? "Transferencia SPEI Validada" : "Transferencia SPEI en Revisión"}
+                {pedido.pago_validado_at
+                  ? "Transferencia Validada"
+                  : pedido.tiene_comprobante
+                    ? "Transferencia SPEI en Revisión"
+                    : "Transferencia Pendiente"}
               </p>
               <p className="text-xs text-white/70">
                 {pedido.pago_validado_at
-                  ? "Nuestro equipo confirmó tu comprobante de pago."
-                  : "Nuestro equipo de caja está verificando tu comprobante."}
+                  ? "Nuestro equipo confirmó tu pago por transferencia."
+                  : pedido.tiene_comprobante
+                    ? "Nuestro equipo de caja está verificando tu comprobante."
+                    : "Nuestro personal se comunicará contigo para recolectar la información y realizar el pago por transferencia."}
               </p>
             </div>
+
+            {pedido.tipo_entrega === "domicilio" && pedido.estado === "en_camino" && (
+              <div className="bg-[#141414] border border-[#D96725]/30 p-4 rounded-2xl space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-xl text-[#F2C777]">two_wheeler</span>
+                    <div>
+                      <p className="text-xs font-black uppercase text-white">
+                        {pedido.repartidor?.nombre
+                          ? `Tu repartidor: ${pedido.repartidor.nombre}`
+                          : "Repartidor en camino"}
+                      </p>
+                      <p className="text-[11px] text-white/60">Seguimiento en tiempo real</p>
+                    </div>
+                  </div>
+                  {pedido.repartidor?.telefono && (
+                    <a
+                      href={`tel:${pedido.repartidor.telefono}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2C777]/15 px-3 py-1.5 text-[10px] font-black uppercase text-[#F2C777]"
+                    >
+                      <span className="material-symbols-outlined text-sm">call</span>
+                      Llamar
+                    </a>
+                  )}
+                </div>
+                <LiveDeliveryMap
+                  driverLat={pedido.repartidor_ubicacion?.lat}
+                  driverLng={pedido.repartidor_ubicacion?.lng}
+                  customerLat={pedido.ubicacion_lat}
+                  customerLng={pedido.ubicacion_lng}
+                  driverName={pedido.repartidor?.nombre}
+                  updatedAt={pedido.repartidor_ubicacion?.updated_at}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -205,6 +257,41 @@ function PedidoTrackingContent() {
                 );
               })}
             </div>
+
+            {pedido.tipo_entrega === "domicilio" && pedido.estado === "en_camino" && (
+              <div className="bg-[#141414] border border-[#D96725]/30 p-4 rounded-2xl space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-xl text-[#F2C777]">two_wheeler</span>
+                    <div>
+                      <p className="text-xs font-black uppercase text-white">
+                        {pedido.repartidor?.nombre
+                          ? `Tu repartidor: ${pedido.repartidor.nombre}`
+                          : "Repartidor en camino"}
+                      </p>
+                      <p className="text-[11px] text-white/60">Seguimiento en tiempo real</p>
+                    </div>
+                  </div>
+                  {pedido.repartidor?.telefono && (
+                    <a
+                      href={`tel:${pedido.repartidor.telefono}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2C777]/15 px-3 py-1.5 text-[10px] font-black uppercase text-[#F2C777]"
+                    >
+                      <span className="material-symbols-outlined text-sm">call</span>
+                      Llamar
+                    </a>
+                  )}
+                </div>
+                <LiveDeliveryMap
+                  driverLat={pedido.repartidor_ubicacion?.lat}
+                  driverLng={pedido.repartidor_ubicacion?.lng}
+                  customerLat={pedido.ubicacion_lat}
+                  customerLng={pedido.ubicacion_lng}
+                  driverName={pedido.repartidor?.nombre}
+                  updatedAt={pedido.repartidor_ubicacion?.updated_at}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -246,9 +333,22 @@ function PedidoTrackingContent() {
                 <div className="flex justify-between text-white/60 gap-4">
                   <span>Dirección:</span>
                   <span className="font-bold text-white text-right">
-                    {pedido.direccion_envio || `${pedido.direccion_calle}, ${pedido.direccion_colonia}`}
+                    {pedido.direccion_envio || (pedido.ubicacion_maps_url ? "Ubicación exacta (GPS)" : "Sin dirección")}
                   </span>
                 </div>
+                {pedido.ubicacion_maps_url && (
+                  <div className="flex justify-between text-white/60 gap-4">
+                    <span>Ubicación exacta:</span>
+                    <a
+                      href={pedido.ubicacion_maps_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#F2C777] underline text-right"
+                    >
+                      Ver en Google Maps
+                    </a>
+                  </div>
+                )}
                 {pedido.direccion_referencias && (
                   <div className="flex justify-between text-white/60 gap-4">
                     <span>Referencias:</span>

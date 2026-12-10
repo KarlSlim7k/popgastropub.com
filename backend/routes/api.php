@@ -33,9 +33,11 @@ use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\KdsController;
+use App\Http\Controllers\Repartidor\RepartidorPedidoController;
 use App\Http\Controllers\Staff\OficinaFacturaController;
 use App\Http\Controllers\Staff\OficinaMeseroController;
 use App\Http\Controllers\Staff\OficinaPagoController;
+use App\Http\Controllers\Staff\OficinaRepartidorController;
 use App\Http\Controllers\Staff\OficinaResumenController;
 use App\Http\Controllers\Staff\StaffAnalyticsController;
 use App\Http\Controllers\Staff\StaffCapturaController;
@@ -300,6 +302,26 @@ Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.asignar_mes
         Route::get('/meseros', [OficinaMeseroController::class, 'lista']);
         Route::patch('/pedidos/{id}/mesero', [OficinaMeseroController::class, 'pedido'])->whereNumber('id');
         Route::patch('/pedidos/{id}/items/{itemId}/mesero', [OficinaMeseroController::class, 'item'])->whereNumber(['id', 'itemId']);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Asignar repartidor (oficina y admin) + Portal API Repartidor
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', 'token.full', 'permission:pedidos.asignar_repartidor', 'throttle:admin-api'])
+    ->prefix('oficina')->group(function () {
+        Route::get('/repartidores', [OficinaRepartidorController::class, 'lista']);
+        Route::patch('/pedidos/{id}/repartidor', [OficinaRepartidorController::class, 'asignar'])->whereNumber('id');
+    });
+
+Route::middleware(['auth:sanctum', 'token.full', 'role:repartidor,admin', 'throttle:admin-api'])
+    ->prefix('repartidor')->group(function () {
+        Route::get('/pedidos', [RepartidorPedidoController::class, 'index']);
+        Route::patch('/pedidos/{id}/estado', [RepartidorPedidoController::class, 'actualizarEstado'])->whereNumber('id');
+        Route::post('/ubicacion', [RepartidorPedidoController::class, 'actualizarUbicacion']);
+        Route::post('/push-token', [RepartidorPedidoController::class, 'registrarPushToken']);
     });
 
 /*

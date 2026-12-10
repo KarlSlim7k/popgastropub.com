@@ -36,6 +36,8 @@ interface Pedido extends ThermalOrder {
   comandas?: ComandaEstado[];
   ubicacion_maps_url?: string | null;
   tiene_comprobante?: boolean;
+  repartidor?: { id: number; nombre: string; telefono?: string | null } | null;
+  repartidor_ubicacion?: { lat: number; lng: number; updated_at?: string | null } | null;
 }
 
 interface Counts {
@@ -97,6 +99,7 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
   const [confirm, setConfirm] = useState<{ kind: "cancelar" | "eliminar"; pedido: Pedido } | null>(null);
 
   const [estEstimado, setEstEstimado] = useState<Record<string, number>>({});
+  const [repartidores, setRepartidores] = useState<{ id: number; nombre: string; telefono?: string | null }[]>([]);
   const [activeThermalOrder, setActiveThermalOrder] = useState<ThermalOrder | null>(null);
   const { imprimir: imprimirComanda, imprimirDatos, hojas } = useComandas(ticketWidthMm);
 
@@ -117,6 +120,13 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!esOficina || !token) return;
+    fetchWithAuth<{ data: { id: number; nombre: string; telefono?: string | null }[] }>("/oficina/repartidores", token)
+      .then((res) => setRepartidores(res.data || []))
+      .catch(() => {});
+  }, [esOficina, token]);
 
   // Última marca recibida: si no cambió, el servidor responde sin consultar los pedidos.
   const lastSync = useRef({ tab: "", version: "", fullAt: 0 });
@@ -291,6 +301,25 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
     openAuthenticatedFile(`/staff/pedidos/${id}/comprobante`, token).catch((err) => {
       toast.error(err?.message || "No se pudo abrir el comprobante");
     });
+  };
+
+  const asignarRepartidor = async (pedidoId: number, repartidorId: string) => {
+    if (!token) return;
+    try {
+      const res = await fetchWithAuth<{ message?: string; pedido: Pedido }>(
+        `/oficina/pedidos/${pedidoId}/repartidor`,
+        token,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ repartidor_id: repartidorId ? Number(repartidorId) : null }),
+        }
+      );
+      toast.success(res.message || "Repartidor actualizado");
+      lastSync.current.version = "";
+      fetchPedidos();
+    } catch (err: any) {
+      toast.error(err?.message || "No se pudo asignar repartidor");
+    }
   };
 
   const triggerThermalPrint = async (pedido: Pedido) => {
@@ -558,6 +587,30 @@ export function PedidosPosBoard({ autoComandas = false }: { autoComandas?: boole
                             Copiar ubicación
                           </button>
                         </div>
+                      )}
+                      {esOficina && p.estado !== "cancelado" && p.estado !== "entregado" && (
+                        <div className="pt-2 flex flex-wrap items-center gap-2">
+                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">
+                            Repartidor:
+                          </label>
+                          <select
+                            value={p.repartidor?.id ? String(p.repartidor.id) : ""}
+                            onChange={(e) => asignarRepartidor(Number(p.id), e.target.value)}
+                            className="rounded-lg border border-white/10 bg-[#0D0D0D] px-2.5 py-1 text-xs text-white focus:border-[#F2C777] focus:outline-none"
+                          >
+                            <option value="">Sin asignar</option>
+                            {repartidores.map((r) => (
+                              <option key={r.id} value={String(r.id)}>
+                                {r.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      {!esOficina && p.repartidor && (
+                        <p className="pt-1">
+                          <strong className="text-white">Repartidor:</strong> {p.repartidor.nombre}
+                        </p>
                       )}
                     </>
                   )}

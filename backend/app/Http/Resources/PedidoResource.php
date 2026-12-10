@@ -77,6 +77,24 @@ class PedidoResource extends JsonResource
             'canal_origen' => $this->canal_origen,
             'mesa' => $this->mesa ? ['id' => $this->mesa->id, 'nombre' => "Mesa {$this->mesa->numero}"] : null,
             'mesero' => $this->mesero ? ['id' => $this->mesero->id, 'nombre' => $this->mesero->nombre] : null,
+            'repartidor' => $this->repartidor ? [
+                'id' => $this->repartidor->id,
+                'nombre' => $this->repartidor->name,
+                'telefono' => $this->repartidor->phone,
+            ] : null,
+            'repartidor_ubicacion' => (
+                $this->repartidor_lat !== null
+                && $this->repartidor_lng !== null
+                && (
+                    $this->estado === 'en_camino'
+                    || $request->user()?->hasPermission('pedidos.ver_tablero')
+                    || ($request->user()?->id && $request->user()->id === $this->repartidor_id)
+                )
+            ) ? [
+                'lat' => (float) $this->repartidor_lat,
+                'lng' => (float) $this->repartidor_lng,
+                'updated_at' => $this->repartidor_ubicacion_at?->toIso8601String(),
+            ] : null,
             'estado' => $this->estado,
             'estado_label' => self::ESTADO_LABELS[$this->estado] ?? ucfirst((string) $this->estado),
             'estado_pago' => $this->estado_pago,

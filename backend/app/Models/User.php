@@ -36,6 +36,7 @@ class User extends Authenticatable
         'oauth_provider_id',
         'auth0_sub',
         'avatar_url',
+        'expo_push_token',
         'two_factor_secret',
         'two_factor_enabled',
     ];

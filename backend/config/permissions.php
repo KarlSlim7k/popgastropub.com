@@ -37,6 +37,7 @@ return [
             'pedidos.cobrar',
             'pedidos.validar_spei',
             'pedidos.asignar_mesero',
+            'pedidos.asignar_repartidor',
             'pedidos.hoja_sr',
             'comandas.auto_imprimir',
             'ranking.ver',
@@ -59,6 +60,11 @@ return [
             'menu.toggle_86', // solo productos de su estación
         ],
 
+        'repartidor' => [
+            'repartidor.entregas',
+            'pedidos.cambiar_estado', // solo pedidos asignados a él (listo -> en_camino -> entregado)
+        ],
+
         'admin' => [
             'pedidos.ver_tablero',
             'pedidos.cambiar_estado',
@@ -67,6 +73,7 @@ return [
             'pedidos.cobrar',
             'pedidos.validar_spei',
             'pedidos.asignar_mesero',
+            'pedidos.asignar_repartidor',
             'pedidos.reasignar_mesero_post_cobro',
             'pedidos.cancelar_cobrado',
             'pedidos.hoja_sr',

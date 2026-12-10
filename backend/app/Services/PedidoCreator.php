@@ -58,6 +58,8 @@ class PedidoCreator
                 'direccion_calle' => $datos['direccion_calle'] ?? null,
                 'direccion_colonia' => $datos['direccion_colonia'] ?? null,
                 'direccion_referencias' => $datos['direccion_referencias'] ?? null,
+                'ubicacion_lat' => $datos['ubicacion_lat'] ?? null,
+                'ubicacion_lng' => $datos['ubicacion_lng'] ?? null,
                 'subtotal' => $pricing['subtotal'],
                 'costo_envio' => $pricing['costo_envio'],
                 'descuento' => $pricing['descuento'],
