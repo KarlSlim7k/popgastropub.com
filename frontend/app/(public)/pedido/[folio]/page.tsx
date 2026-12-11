@@ -5,6 +5,9 @@ import dynamic from "next/dynamic";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { fetchAPI } from "@/lib/api";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-provider";
+import { reproducirTono } from "@/lib/useSoundAlert";
 import { getActiveOrders } from "@/components/order/cart-storage";
 import { ClaimPointsCard } from "@/components/order/ClaimPoints";
 
@@ -43,6 +46,20 @@ function PedidoTrackingContent() {
   const [pedido, setPedido] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { session } = useAuth();
+  const estadoPrevio = React.useRef<string | null>(null);
+
+  // Invitado: avisa con sonido y mensaje cuando cambia el estado. Con cuenta ya lo hace el centro de avisos.
+  useEffect(() => {
+    const estado = pedido?.estado as string | undefined;
+    if (!estado) return;
+    const previo = estadoPrevio.current;
+    estadoPrevio.current = estado;
+    if (previo === null || previo === estado || session?.user) return;
+    reproducirTono(["listo", "en_camino", "entregado"].includes(estado) ? "pedido_listo" : "info");
+    toast(`Tu pedido #${pedido.folio}`, { description: pedido.estado_label || estado, duration: 6000 });
+    if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+  }, [pedido?.estado, pedido?.estado_label, pedido?.folio, session?.user]);
 
   useEffect(() => {
     if (!folio) return;

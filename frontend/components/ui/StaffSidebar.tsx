@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
+import { CampanaEventos } from "@/components/eventos/EventosEnVivo";
 
 type NavItem = { label: string; href: string; icon: string };
 type NavSection = { title?: string; items: NavItem[] };
@@ -106,6 +107,7 @@ export default function StaffSidebar({ isOpen, onClose }: StaffSidebarProps) {
               PORTAL STAFF
             </span>
           </Link>
+          <CampanaEventos escritorio />
           <button
             onClick={onClose}
             aria-label="Cerrar menú"

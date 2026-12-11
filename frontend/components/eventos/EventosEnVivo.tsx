@@ -40,6 +40,9 @@ const TAM = 44;
 // Respaldo flotante, acoplado al borde derecho: una pestaña estrecha que no tapa los botones del contenido.
 const POS_INICIAL = { right: 0, bottom: 112 };
 // Pantallas operativas donde el aviso de "Activar sonido" debe verse bien.
+// La pestaña flotante solo existe en pantallas operativas sin encabezado propio. Los portales
+// staff/admin llevan la campana en su encabezado/menú y el sitio público no muestra ninguna.
+const RUTAS_FLOTANTE = /^\/(cocina|barra|barra2|oficina)/;
 const RUTAS_OPERATIVAS = /^\/(cocina|barra|barra2|staff\/pedidos|admin\/pedidos|oficina)/;
 const TITULO_BASE = "POP Perote";
 
@@ -263,7 +266,7 @@ function PanelAvisos({ className }: { className: string }) {
  * `soloMovil`: el encabezado solo existe en pantallas chicas; en pantallas grandes
  * se sigue mostrando la pestaña flotante.
  */
-export function CampanaEventos({ soloMovil = false }: { soloMovil?: boolean }) {
+export function CampanaEventos({ soloMovil = false, escritorio = false }: { soloMovil?: boolean; escritorio?: boolean }) {
   const ctx = useEventos();
   const registrar = ctx?.registrarEnLinea;
   const visible = !!ctx?.esPersonal;
@@ -277,7 +280,7 @@ export function CampanaEventos({ soloMovil = false }: { soloMovil?: boolean }) {
   const { sinLeer, abierta, setAbierta, marcarLeidos, sonido } = ctx;
 
   return (
-    <div className={`relative ${soloMovil ? "lg:hidden" : ""}`}>
+    <div className={`relative ${soloMovil ? "lg:hidden" : ""} ${escritorio ? "hidden lg:block" : ""}`}>
       <button
         type="button"
         aria-label="Notificaciones"
@@ -301,7 +304,7 @@ export function CampanaEventos({ soloMovil = false }: { soloMovil?: boolean }) {
       {abierta && (
         <>
           <div className="fixed inset-0 z-[65]" onClick={() => setAbierta(false)} aria-hidden />
-          <PanelAvisos className="fixed right-3 top-16 z-[70] w-[min(20rem,calc(100vw-1.5rem))]" />
+          <PanelAvisos className={`fixed z-[70] w-[min(20rem,calc(100vw-1.5rem))] ${escritorio ? "left-4 top-20" : "right-3 top-16"}`} />
         </>
       )}
     </div>
@@ -334,7 +337,7 @@ function CampanaFlotante({ hayFija, haySoloMovil }: { hayFija: boolean; haySoloM
     return () => window.removeEventListener("resize", ajustar);
   }, [limitar]);
 
-  if (!ctx || !ctx.esPersonal || hayFija) return null;
+  if (!ctx || !ctx.esPersonal || hayFija || !RUTAS_FLOTANTE.test(pathname ?? "")) return null;
   const { sinLeer, abierta, setAbierta, marcarLeidos, sonido } = ctx;
 
   const iniciarArrastre = (e: React.PointerEvent) => {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
+import { CampanaEventos } from "@/components/eventos/EventosEnVivo";
 
 type NavItem = { label: string; href: string; icon: string };
 type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
@@ -163,6 +164,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
               CONTROL CENTRAL
             </span>
           </Link>
+          <CampanaEventos escritorio />
           <button
             onClick={onClose}
             aria-label="Cerrar menú"
