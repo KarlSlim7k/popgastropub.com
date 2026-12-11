@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
             'permission' => \App\Http\Middleware\EnsurePermission::class,
+            'ability' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
             'token.full' => \App\Http\Middleware\EnsureTokenIsFull::class,
         ]);
     })

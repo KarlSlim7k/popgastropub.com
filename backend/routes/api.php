@@ -360,6 +360,11 @@ Route::middleware(['auth:sanctum', 'token.full', 'throttle:admin-api'])->prefix(
 |--------------------------------------------------------------------------
 */
 
+// MCP de solo consulta (Emmanuel). Un token con habilidad mcp:read NO pasa 'token.full',
+// así que no entra a ninguna otra ruta de la API. El endpoint solo ejecuta herramientas de lectura.
+Route::post('/mcp', [\App\Http\Controllers\McpController::class, 'handle'])
+    ->middleware(['auth:sanctum', 'ability:mcp:read', 'role:admin', 'throttle:admin-api']);
+
 Route::middleware(['auth:sanctum', 'token.full', 'role:admin', 'throttle:admin-api'])->prefix('admin')->group(function () {
     Route::get('/staff-sales', [StaffSaleController::class, 'index']);
     Route::patch('/staff-sales/{sale}/approve', [StaffSaleController::class, 'approve']);
