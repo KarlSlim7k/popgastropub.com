@@ -86,7 +86,32 @@ class McpServer
             return $this->resultado('Fecha inválida. Usa el formato AAAA-MM-DD.', true);
         }
 
+        $datos = $this->depurar($datos);
+
         return $this->resultado(json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION), false);
+    }
+
+    /** Campos que jamás salen por el MCP, aunque una consulta futura los incluyera por error. */
+    private const CAMPOS_PROHIBIDOS = [
+        'password', 'remember_token', 'token', 'two_factor_secret', 'auth0_sub', 'rfc', 'razon_social',
+        'regimen_fiscal', 'codigo_postal', 'uso_cfdi', 'telefono', 'phone', 'banco_clabe', 'banco_cuenta',
+        'clabe', 'cuenta', 'comprobante_path', 'ticket_path', 'foto_ticket_path', 'tracking_token', 'secret',
+    ];
+
+    private function depurar(mixed $valor): mixed
+    {
+        if (! is_array($valor)) {
+            return $valor;
+        }
+        $limpio = [];
+        foreach ($valor as $k => $v) {
+            if (is_string($k) && in_array(strtolower($k), self::CAMPOS_PROHIBIDOS, true)) {
+                continue;
+            }
+            $limpio[$k] = $this->depurar($v instanceof \Illuminate\Support\Collection ? $v->all() : $v);
+        }
+
+        return $limpio;
     }
 
     private function resultado(string $texto, bool $esError): array

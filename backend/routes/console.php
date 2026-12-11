@@ -45,3 +45,9 @@ Schedule::command('loyalty:award-birthday-points')
     ->dailyAt('00:15')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('resumen:diario')
+    ->dailyAt(config('resumen.hora', '22:30'))
+    ->timezone('America/Mexico_City')
+    ->withoutOverlapping()
+    ->onOneServer();
