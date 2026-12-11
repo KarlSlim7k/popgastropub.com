@@ -137,8 +137,27 @@ body.public-menu-open .public-mobile-bottom-nav {
     -webkit-print-color-adjust: exact;
   }
   #pop-thermal-print-root .pop-thermal-ticket.width-58mm {
-    width: 48mm !important;
+    /* El driver recorta ~4mm a la izquierda: se compensa con margen y ancho útil menor. */
+    width: 44mm !important;
+    margin-left: 4mm !important;
     font-size: 11px !important;
+    box-sizing: border-box;
+  }
+  /* El térmico es 1 bit: texto chico/delgado sale punteado. Se fuerza negro y grosor. */
+  #pop-thermal-print-root,
+  #pop-thermal-print-root * {
+    color: #000000 !important;
+    font-family: 'Courier New', Courier, monospace !important;
+    font-weight: 700;
+    text-rendering: geometricPrecision;
+  }
+  #pop-thermal-print-root [class*="text-[8px]"],
+  #pop-thermal-print-root [class*="text-[9px]"] {
+    font-size: 10px !important;
+  }
+  /* La franja negra conserva texto blanco. */
+  #pop-thermal-print-root [style*="background-color: rgb(0, 0, 0)"] {
+    color: #ffffff !important;
   }
   #pop-thermal-print-root .pop-thermal-ticket.width-80mm {
     width: 72mm !important;
